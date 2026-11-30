@@ -3,12 +3,9 @@ import {
   addTemplateHistoryByResult,
   addSearchHistory,
   addResourceHistoryByResult,
-  addResourceHistory as addResourceHistoryAction,
 } from "actions/history"
-import {
-  getTemplateSearchResultsByIds,
-  getSearchResultsByUris,
-} from "sinopiaSearch"
+import { getTemplateSearchResultsByIds } from "sinopiaSearch"
+import { fetchResourceResults } from "sinopiaApi"
 import _ from "lodash"
 import {
   findAuthorityConfig,
@@ -58,7 +55,10 @@ export const loadSearchHistory = (searches, keycloak) => (dispatch) => {
 
 export const loadResourceHistory = (resourceUris) => (dispatch) => {
   if (_.isEmpty(resourceUris)) return
-  getSearchResultsByUris(resourceUris)
+  // Each URI is a full resource fetch, and the history keeps only 10, so only
+  // fetch the 10 most recent (the end of the list).
+  const recentResourceUris = resourceUris.slice(-10)
+  fetchResourceResults(recentResourceUris)
     .then((response) => {
       if (response.error) {
         console.error(response.error)
@@ -67,7 +67,7 @@ export const loadResourceHistory = (resourceUris) => (dispatch) => {
       const resultMap = {}
       response.results.forEach((result) => (resultMap[result.uri] = result))
       // Reversing so that most recent is at top of list.
-      const reversedResourceUris = [...resourceUris].reverse()
+      const reversedResourceUris = [...recentResourceUris].reverse()
       reversedResourceUris.forEach((resourceUri) => {
         const result = resultMap[resourceUri]
         if (!result) return
@@ -126,28 +126,3 @@ export const addTemplateHistoryForResource =
         )
       })
       .catch((err) => console.error(err))
-
-export const addResourceHistory =
-  (resourceUri, type, group, modified) => (dispatch) => {
-    // Try to find it by search. If not available, just use the resource.
-    getSearchResultsByUris([resourceUri])
-      .then((response) => {
-        if (response.error) {
-          console.error(response.error)
-          return
-        }
-        if (response.results.length !== 1) {
-          dispatch(
-            addResourceHistoryAction(
-              resourceUri,
-              type,
-              group,
-              modified || new Date().toISOString(),
-            ),
-          )
-        } else {
-          dispatch(addResourceHistoryByResult(response.results[0]))
-        }
-      })
-      .catch((err) => console.error(err))
-  }
