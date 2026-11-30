@@ -13,8 +13,9 @@
 // (*.expected.nt) need re-recording afterwards with UPDATE_GOLDEN=1.
 import fs from "node:fs"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 
-const dir = path.dirname(new URL(import.meta.url).pathname)
+const dir = path.dirname(fileURLToPath(import.meta.url))
 const profilesDir = path.join(dir, "profiles")
 const manifest = JSON.parse(
   fs.readFileSync(path.join(dir, "manifest.json"), "utf8"),
