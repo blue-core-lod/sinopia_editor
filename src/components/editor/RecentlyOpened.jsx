@@ -135,9 +135,8 @@ TemplateChip.propTypes = {
   template: PropTypes.object.isRequired,
 }
 
-// An open resource the history row does not show: a new or copied resource,
-// which has no URI until it is saved, or a saved one that is not a work or an
-// instance (e.g. a hub). It is listed so it stays reachable, and its X closes it.
+// A resource open in the editor. Every open resource gets one, whether or not
+// it is in the history, so it stays reachable, and its X closes it.
 const OpenChip = ({ resourceKey }) => {
   const dispatch = useDispatch()
   const subject = useSelector((state) => selectNormSubject(state, resourceKey))
@@ -187,21 +186,18 @@ const RecentlyOpened = () => {
   const currentResourceKey = useSelector((state) =>
     selectCurrentResourceKey(state),
   )
-  // The other open resources that only this row can reach; the current one is
-  // already on screen. Joined so the selector returns a value that compares
-  // equal between renders.
-  const openKeys = useSelector((state) =>
-    resourceKeys
-      .filter(
-        (key) =>
-          key !== currentResourceKey &&
-          !kindForUri(selectNormSubject(state, key)?.uri),
-      )
+  // The other open resources; the current one is already on screen.
+  const open = resourceKeys.filter((key) => key !== currentResourceKey)
+  // Their URIs, so the history doesn't list them again. Joined so the selector
+  // returns a value that compares equal between renders.
+  const openUris = useSelector((state) =>
+    open
+      .map((key) => selectNormSubject(state, key)?.uri)
+      .filter(Boolean)
       .join(" "),
-  )
-
-  const open = openKeys ? openKeys.split(" ") : []
+  ).split(" ")
   const resources = historicalResources
+    .filter((resource) => !openUris.includes(resource.uri))
     .map((resource) => ({ resource, kind: kindForUri(resource.uri) }))
     .filter(({ kind }) => kind)
 

@@ -55,7 +55,10 @@ export const loadSearchHistory = (searches, keycloak) => (dispatch) => {
 
 export const loadResourceHistory = (resourceUris) => (dispatch) => {
   if (_.isEmpty(resourceUris)) return
-  fetchResourceResults(resourceUris)
+  // Each URI is a full resource fetch, and the history keeps only 10, so only
+  // fetch the 10 most recent (the end of the list).
+  const recentResourceUris = resourceUris.slice(-10)
+  fetchResourceResults(recentResourceUris)
     .then((response) => {
       if (response.error) {
         console.error(response.error)
@@ -64,7 +67,7 @@ export const loadResourceHistory = (resourceUris) => (dispatch) => {
       const resultMap = {}
       response.results.forEach((result) => (resultMap[result.uri] = result))
       // Reversing so that most recent is at top of list.
-      const reversedResourceUris = [...resourceUris].reverse()
+      const reversedResourceUris = [...recentResourceUris].reverse()
       reversedResourceUris.forEach((resourceUri) => {
         const result = resultMap[resourceUri]
         if (!result) return

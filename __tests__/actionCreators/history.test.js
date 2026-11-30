@@ -134,6 +134,20 @@ describe("loadResourceHistory()", () => {
 
     expect(sinopiaApi.fetchResourceResults).toHaveBeenCalledWith([uri1, uri2])
   })
+
+  it("fetches only the most recent resources the history can hold", async () => {
+    const uris = Array.from(
+      { length: 50 },
+      (_, i) => `http://localhost:3000/works/w${i}`,
+    )
+    const store = mockStore(createState())
+    await store.dispatch(loadResourceHistory(uris))
+
+    // Most recent last, as saved on the user
+    expect(sinopiaApi.fetchResourceResults).toHaveBeenLastCalledWith(
+      uris.slice(40),
+    )
+  })
 })
 
 describe("templateIdForResource()", () => {

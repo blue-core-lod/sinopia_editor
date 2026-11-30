@@ -180,6 +180,64 @@ describe("<RecentlyOpened />", () => {
     })
   })
 
+  describe("with another open work that is also in the history", () => {
+    // The other open resource (u0aWxh3a1) is saved as the work in the history
+    const openWorkState = () => {
+      const state = createState({ hasTwoLiteralResources: true })
+      state.entities.subjects.u0aWxh3a1.uri = work.uri
+      state.entities.subjects.u0aWxh3a1.label = work.label
+      state.history.resources = [work, instance]
+      return state
+    }
+
+    it("lists it once, as an open resource", () => {
+      setupRow(openWorkState())
+
+      expect(screen.getAllByRole("button", { name: work.label })).toHaveLength(
+        1,
+      )
+      screen.getByRole("button", { name: `Close ${work.label}` })
+      expect(
+        screen.queryByRole("button", {
+          name: `Remove ${work.label} from recently opened`,
+        }),
+      ).not.toBeInTheDocument()
+    })
+
+    it("still lists the current resource from the history", () => {
+      const state = openWorkState()
+      state.editor.currentResource = "u0aWxh3a1"
+      setupRow(state)
+
+      screen.getByRole("button", {
+        name: `Remove ${work.label} from recently opened`,
+      })
+    })
+
+    it("keeps it reachable after its history entry is gone", () => {
+      const state = openWorkState()
+      state.history.resources = [instance]
+      const store = setupRow(state)
+
+      fireEvent.click(screen.getByRole("button", { name: work.label }))
+
+      expect(store.getState().editor.currentResource).toBe("u0aWxh3a1")
+    })
+
+    it("shows its history entry again once it is closed", () => {
+      const store = setupRow(openWorkState())
+
+      fireEvent.click(
+        screen.getByRole("button", { name: `Close ${work.label}` }),
+      )
+
+      expect(store.getState().editor.resources).toEqual(["t9zVwg2zO"])
+      screen.getByRole("button", {
+        name: `Remove ${work.label} from recently opened`,
+      })
+    })
+  })
+
   describe("scrolling", () => {
     const sizes = (scrollWidth, clientWidth) => {
       jest
