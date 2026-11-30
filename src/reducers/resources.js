@@ -109,6 +109,27 @@ export const setCurrentEditResource = (state, action) => {
   return newState
 }
 
+// Shows the instance beside its work. The instance is opened but the work
+// stays the current resource.
+export const showSideBySide = (state, action) => {
+  const { workKey, instanceKey } = action.payload
+  const newState = {
+    ...state,
+    sideBySide: { ...state.sideBySide, [workKey]: instanceKey },
+  }
+  if (!state.resources.includes(instanceKey)) {
+    newState.resources = [...state.resources, instanceKey]
+  }
+  return newState
+}
+
+// Back to the work alone. The instance stays open, so unsaved edits to it
+// aren't lost.
+export const hideSideBySide = (state, action) => ({
+  ...state,
+  sideBySide: _.omit(state.sideBySide, action.payload),
+})
+
 export const setCurrentPreviewResource = (state, action) => {
   const resourceKey = action.payload
   const newState = {
@@ -488,6 +509,15 @@ export const clearResourceFromEditor = (state, action) => {
 
   if (state.currentResource === resourceKey) {
     newState.currentResource = _.first(newState.resources) || null
+  }
+
+  // Closing either side of a side by side pair ends the pairing
+  if (state.sideBySide) {
+    newState.sideBySide = _.omitBy(
+      state.sideBySide,
+      (instanceKey, workKey) =>
+        workKey === resourceKey || instanceKey === resourceKey,
+    )
   }
 
   delete newState.errors[resourceEditErrorKey(resourceKey)]

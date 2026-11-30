@@ -14,14 +14,15 @@ const LeftNav = ({ resource }) => {
     hasRelationshipsSelector(state, resource.key),
   )
 
-  // Keyed by resource so each resource opens with its boxes collapsed
+  // Keyed by resource so each resource opens with its boxes collapsed, and so
+  // two resources side by side have their own ids
   return (
     <div className="col-md-5 col-lg-4 col-xl-3 left-nav">
       <PanelResourceNav resource={resource} />
       {resource.uri && hasRelationships && (
         <NavSection
           key={`relationships-${resource.key}`}
-          id="left-nav-relationships"
+          id={`left-nav-relationships-${resource.key}`}
           label="Relationships"
         >
           <Relationships resourceKey={resource.key} />
@@ -30,7 +31,7 @@ const LeftNav = ({ resource }) => {
       {resource.uri && (
         <NavSection
           key={`versions-${resource.key}`}
-          id="left-nav-versions"
+          id={`left-nav-versions-${resource.key}`}
           label="Versions"
         >
           <Versions resource={resource} />

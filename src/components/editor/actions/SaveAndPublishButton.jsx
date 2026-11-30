@@ -35,7 +35,10 @@ const SaveAndPublishButton = (props) => {
   const errorKey = useAlerts()
   const { keycloak } = useKeycloak()
 
-  const resourceKey = useSelector((state) => selectCurrentResourceKey(state))
+  const currentResourceKey = useSelector((state) =>
+    selectCurrentResourceKey(state),
+  )
+  const resourceKey = props.resourceKey || currentResourceKey
   // selectPickSubject and shallowEqual prevents rerender from unrelated changed.
   const resource = useSelector(
     (state) =>
@@ -43,7 +46,7 @@ const SaveAndPublishButton = (props) => {
     shallowEqual,
   )
   const resourceHasChanged = useSelector((state) =>
-    resourceHasChangesSinceLastSave(state),
+    resourceHasChangesSinceLastSave(state, resourceKey),
   )
   const hasValidationErrors = useSelector((state) =>
     hasValidationErrorsSelector(state, resourceKey),
@@ -132,6 +135,8 @@ const SaveAndPublishButton = (props) => {
 
 SaveAndPublishButton.propTypes = {
   class: PropTypes.string,
+  // Defaults to the current resource
+  resourceKey: PropTypes.string,
 }
 
 export default SaveAndPublishButton

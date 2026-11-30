@@ -265,3 +265,89 @@
   font-style: italic;
   font-size: 85%;
 }
+
+// A work and its instance side by side (Figma: BLUE-CORE, work instance side
+// by side). Stacked on narrow screens.
+.side-by-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+
+    .side-by-side-instance {
+      padding-left: 1.5rem;
+      border-left: 1px dashed $nobel;
+    }
+
+    .resource-pane:first-child {
+      padding-right: 1.5rem;
+    }
+  }
+
+  // The heading links stack under the title, without the "|" between them
+  .resource-heading-links {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .unused-rdf-toggle + .resource-uri::before {
+    content: none;
+  }
+
+  // The pane is half the page, so the open navigation takes more of it
+  .left-nav {
+    flex: 0 0 auto;
+    width: 40%;
+  }
+
+  .left-nav + [class*="col-"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+.resource-pane-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+// Opens a pane's left navigation, in the colour of the resource's kind
+.resource-nav-toggle {
+  --kind-color: #{$core-blue};
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--kind-color);
+  color: $white;
+  font-size: 1.25rem;
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded="true"] {
+    background: var(--kind-color);
+    color: $white;
+    opacity: 0.85;
+  }
+
+  &.resource-nav-toggle-work {
+    --kind-color: #{$work-green};
+  }
+
+  &.resource-nav-toggle-instance {
+    --kind-color: #{$rhubarb};
+  }
+}

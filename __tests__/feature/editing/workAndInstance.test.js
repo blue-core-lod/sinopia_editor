@@ -1,0 +1,169 @@
+import { renderApp, createHistory } from "testUtils"
+import { fireEvent, screen, within } from "@testing-library/react"
+import { featureSetup, resourceHeaderSelector } from "featureUtils"
+import * as sinopiaSearch from "sinopiaSearch"
+
+jest.mock("KeycloakContext", () => ({
+  useKeycloak: jest.fn().mockReturnValue({}),
+}))
+
+featureSetup()
+
+// side_by_side_work.json has a secondary and a primary instance. Its
+// template has no label property, so it is shown with the template's label.
+const workPath = "/editor/resource/works/0a1b2c3d-1111-4aaa-8bbb-000000000001"
+
+const pane = (label) => screen.getByRole("region", { name: label })
+
+describe("showing a work and its instance side by side", () => {
+  it("toggles between the work alone and the work beside its primary instance", async () => {
+    renderApp(null, createHistory([workPath]))
+
+    const workToggle = await screen.findByRole("group", { name: "Work view" })
+    expect(
+      within(workToggle).getByRole("button", { name: "Work" }),
+    ).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(
+      within(workToggle).getByRole("button", { name: "Work and Instance" }),
+    )
+
+    // The instance is shown in its own pane beside the work
+    await screen.findByRole("region", { name: "Primary Instance" })
+    expect(screen.queryByText("Secondary Instance")).not.toBeInTheDocument()
+    // Each pane has its own save button, and the left navs start collapsed
+    within(pane("BF Work")).getByRole("button", { name: "Save resource" })
+    within(pane("Primary Instance")).getByRole("button", {
+      name: "Save resource",
+    })
+    expect(
+      within(pane("Primary Instance")).getByRole("button", {
+        name: "Navigation menu",
+      }),
+    ).toHaveAttribute("aria-expanded", "false")
+    // The work is still the page's resource
+    expect(
+      within(
+        within(pane("BF Work")).getByRole("group", { name: "Work view" }),
+      ).getByRole("button", { name: "Work and Instance" }),
+    ).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(
+      within(
+        within(pane("BF Work")).getByRole("group", { name: "Work view" }),
+      ).getByRole("button", { name: "Work" }),
+    )
+
+    expect(
+      screen.queryByRole("region", { name: "Primary Instance" }),
+    ).not.toBeInTheDocument()
+    screen.getByRole("group", { name: "Work view" })
+  }, 15000)
+
+  it("opens and closes a pane's left navigation", async () => {
+    renderApp(null, createHistory([workPath]))
+
+    await screen.findByRole("group", { name: "Work view" })
+    fireEvent.click(screen.getByRole("button", { name: "Work and Instance" }))
+    await screen.findByRole("region", { name: "Primary Instance" })
+
+    const instancePane = pane("Primary Instance")
+    const navButton = within(instancePane).getByRole("button", {
+      name: "Navigation menu",
+    })
+    expect(
+      within(instancePane).queryByRole("button", { name: "Versions" }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(navButton)
+
+    expect(navButton).toHaveAttribute("aria-expanded", "true")
+    within(instancePane).getByRole("button", { name: "Versions" })
+  }, 15000)
+
+  const showSideBySide = async () => {
+    renderApp(null, createHistory([workPath]))
+    await screen.findByRole("group", { name: "Work view" })
+    fireEvent.click(screen.getByRole("button", { name: "Work and Instance" }))
+    await screen.findByRole("region", { name: "Primary Instance" })
+  }
+
+  it("opens the instance alone from its side", async () => {
+    await showSideBySide()
+
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Instance view" })).getByRole(
+        "button",
+        { name: "Instance" },
+      ),
+    )
+
+    expect(
+      screen.queryByRole("region", { name: "BF Work" }),
+    ).not.toBeInTheDocument()
+    await screen.findByText("Primary Instance", {
+      selector: resourceHeaderSelector,
+    })
+  }, 15000)
+
+  it("goes back to the work alone when the instance is closed", async () => {
+    await showSideBySide()
+
+    fireEvent.click(
+      within(pane("Primary Instance")).getByRole("button", { name: "Cancel" }),
+    )
+
+    expect(
+      screen.queryByRole("region", { name: "Primary Instance" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Work and Instance" }),
+    ).toHaveAttribute("aria-pressed", "false")
+  }, 15000)
+
+  it("can't show a work without instances beside one", async () => {
+    renderApp(
+      null,
+      createHistory([
+        "/editor/resource/works/d4e1b2a3-5c6f-4a7b-8c9d-0e1f2a3b4c5d",
+      ]),
+    )
+
+    await screen.findByRole("group", { name: "Work view" })
+    expect(
+      screen.getByRole("button", { name: "Work and Instance" }),
+    ).toBeDisabled()
+  }, 15000)
+
+  it("asks for the template of an instance that names none, then shows it", async () => {
+    jest.spyOn(sinopiaSearch, "getTemplateSearchResults").mockResolvedValue({
+      results: [
+        { id: "resourceTemplate:bf2:Instance", resourceLabel: "BF Instance" },
+      ],
+      totalHits: 1,
+    })
+    // side_by_side_untemplated_work.json's only instance names no template
+    renderApp(
+      null,
+      createHistory([
+        "/editor/resource/works/0a1b2c3d-1111-4aaa-8bbb-000000000004",
+      ]),
+    )
+    await screen.findByRole("group", { name: "Work view" })
+
+    fireEvent.click(screen.getByRole("button", { name: "Work and Instance" }))
+
+    const modal = await screen.findByRole("dialog", {
+      name: "Choose resource template",
+    })
+    fireEvent.change(within(modal).getByPlaceholderText(/Enter id, label/), {
+      target: { value: "Instance" },
+    })
+    fireEvent.click(
+      await within(modal).findByRole("option", { name: /BF Instance/ }),
+    )
+    fireEvent.click(within(modal).getByRole("button", { name: "Save" }))
+
+    await screen.findByRole("region", { name: "Untemplated Instance" })
+  }, 15000)
+})

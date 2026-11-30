@@ -28,6 +28,7 @@ export const initialState = {
     lastSave: {}, // {<resourceKey>: date}
     resources: [], // Subject keys for open resources
     resourceValidation: {}, // Show validation {<resourceKey>: boolean}
+    sideBySide: {}, // Instance shown beside its work {<work resourceKey>: <instance resourceKey>}
     unusedRDF: {}, // {<resourceKey>: rdf}
     templateUsage: {}, // {<resourceKey>: {copied, ...profile validation response}}
     templateVersionCheck: {}, // {<resourceKey>: {...resource_uri validation response, needsFields, republished, dismissed}}

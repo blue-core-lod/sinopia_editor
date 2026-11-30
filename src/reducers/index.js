@@ -29,6 +29,8 @@ import {
   setResourceGroup,
   setValueOrder,
   clearResourceFromEditor,
+  hideSideBySide,
+  showSideBySide,
   saveResourceFinishedEditor,
   updateValue,
   setVersions,
@@ -118,6 +120,7 @@ const editorHandlers = {
     clearPendingResourceTemplateSelection,
   CLEAR_RESOURCE: clearResourceFromEditor,
   HIDE_MODAL: hideModal,
+  HIDE_SIDE_BY_SIDE: hideSideBySide,
   HIDE_VALIDATION_ERRORS: hideValidationErrors,
   SAVE_RESOURCE_FINISHED: saveResourceFinishedEditor,
   SET_CURRENT_COMPONENT: setCurrentComponent,
@@ -133,6 +136,7 @@ const editorHandlers = {
   SHOW_LANG_MODAL: showLangModal,
   SHOW_MARC_MODAL: showMarcModal,
   SHOW_MODAL: showModal,
+  SHOW_SIDE_BY_SIDE: showSideBySide,
   SHOW_VALIDATION_ERRORS: showValidationErrors,
 }
 

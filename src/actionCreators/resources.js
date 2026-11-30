@@ -13,6 +13,7 @@ import {
   setBaseURL,
   setCurrentResource,
   setCurrentPreviewResource,
+  showSideBySide,
   saveResourceFinished,
   setUnusedRDF,
   setTemplateUsage,
@@ -98,6 +99,9 @@ export const loadResource =
       // payload's own sinopia:hasResourceTemplate triple is still consumed by
       // addResourceFromDataset, so it doesn't become unused RDF.
       resourceTemplateId: overrideResourceTemplateId = null,
+      // The work to show this resource beside once the user chooses a
+      // template for it (see dispatchResourceBesideWork)
+      pairWithWorkKey = null,
     } = {},
   ) =>
   (dispatch) => {
@@ -120,6 +124,7 @@ export const loadResource =
               asNewResource,
               errorKey,
               keycloak,
+              pairWithWorkKey,
             ),
           )
           dispatch(showModal("ResourceTemplateChoiceModal"))
@@ -185,7 +190,13 @@ export const dispatchResourceForEditor =
     // checkTemplateVersion is false when re-publishing with the latest
     // template: that reload must not fire its own version check, which could
     // land after the re-publish and replace its success with the warning.
-    { asNewResource = false, checkTemplateVersion = true } = {},
+    // makeCurrent is false for an instance opened beside its work, which stays
+    // the current resource.
+    {
+      asNewResource = false,
+      checkTemplateVersion = true,
+      makeCurrent = true,
+    } = {},
     keycloak,
   ) =>
   (dispatch) => {
@@ -198,7 +209,7 @@ export const dispatchResourceForEditor =
         resource.properties[0].key,
       ),
     )
-    dispatch(setCurrentResource(resource.key))
+    if (makeCurrent) dispatch(setCurrentResource(resource.key))
     // Not awaited: the usage warnings arrive when they arrive, and never hold
     // up opening the template.
     if (isTemplate(resource))
@@ -229,6 +240,19 @@ export const dispatchResourceForEditor =
   }
 
 /**
+ * A thunk that opens a loaded instance beside its work, leaving the work the
+ * current resource.
+ */
+export const dispatchResourceBesideWork =
+  (result, uri, workKey, keycloak) => (dispatch) => {
+    const options = { makeCurrent: false }
+    if (!dispatch(dispatchResourceForEditor(result, uri, options, keycloak)))
+      return false
+    dispatch(showSideBySide(workKey, result[1].key))
+    return true
+  }
+
+/**
  * A thunk that completes loading a resource after a template has been selected.
  * This is used when a resource doesn't have a template ID and the user selects one via modal.
  */
@@ -240,8 +264,15 @@ export const completeResourceLoadingWithTemplate =
       return Promise.resolve(false)
     }
 
-    const { uri, dataset, response, asNewResource, errorKey, keycloak } =
-      pending
+    const {
+      uri,
+      dataset,
+      response,
+      asNewResource,
+      errorKey,
+      keycloak,
+      pairWithWorkKey,
+    } = pending
 
     // Clear pending state
     dispatch(clearPendingResourceTemplateSelection())
@@ -267,6 +298,10 @@ export const completeResourceLoadingWithTemplate =
         )
         dispatch(loadRelationships(resource.key, uri, errorKey))
         const result = [response, resource, unusedDataset, dataset]
+        if (pairWithWorkKey)
+          return dispatch(
+            dispatchResourceBesideWork(result, uri, pairWithWorkKey, keycloak),
+          )
         return dispatch(
           dispatchResourceForEditor(result, uri, { asNewResource }, keycloak),
         )

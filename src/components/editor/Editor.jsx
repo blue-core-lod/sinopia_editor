@@ -2,20 +2,24 @@
 
 import React, { useEffect } from "react"
 import PropTypes from "prop-types"
-import { useSelector } from "react-redux"
+import { useDispatch, useSelector } from "react-redux"
 import ResourceComponent from "./ResourceComponent"
 import Header from "../Header"
 import EditorActions from "./EditorActions"
 import ErrorMessages from "./ErrorMessages"
 import ContextSuccess from "components/alerts/ContextSuccess"
 import RecentlyOpened from "./RecentlyOpened"
+import SideBySide from "./SideBySide"
 import {
   displayResourceValidations,
   hasValidationErrors as hasValidationErrorsSelector,
 } from "selectors/errors"
-import { selectCurrentResourceKey, selectResourceId } from "selectors/resources"
+import {
+  selectCurrentResourceKey,
+  selectResourceId,
+  selectSideBySideInstanceKey,
+} from "selectors/resources"
 import { useNavigate, useMatch } from "react-router-dom"
-import EditorPreviewModal from "./preview/EditorPreviewModal"
 // Previews a related resource or a template from the recently opened row
 import PreviewModal from "./preview/PreviewModal"
 import { selectSubjectTemplateForSubject } from "selectors/templates"
@@ -25,8 +29,11 @@ import { resourceEditErrorKey } from "utilities/errorKeyFactory"
 import InputLang from "./inputs/InputLang"
 import MarcModal from "./actions/MarcModal"
 import TemplateVersionWarningModal from "./actions/TemplateVersionWarningModal"
+import ResourceTemplateChoiceModal from "components/ResourceTemplateChoiceModal"
+import { completeResourceLoadingWithTemplate } from "actionCreators/resources"
 
 const Editor = (props) => {
+  const dispatch = useDispatch()
   const navigate = useNavigate()
   const editorTemplateMatch = useMatch("/editor/:templateId")
   const editorResourceMatch = useMatch("/editor/resource/:collection/:id")
@@ -44,6 +51,10 @@ const Editor = (props) => {
   // is the right target. A version-pinned template keys on a URI, which the
   // route could not match.
   const subjectTemplateId = subjectTemplate?.id
+
+  const instanceKey = useSelector((state) =>
+    selectSideBySideInstanceKey(state, resourceKey),
+  )
 
   const displayErrors = useSelector((state) =>
     displayResourceValidations(state, resourceKey),
@@ -78,13 +89,17 @@ const Editor = (props) => {
     navigate,
   ])
 
+  // A resource opened from the editor (e.g. an instance shown beside its work)
+  // that names no template is finished loading once the user chooses one.
+  const chooseResourceTemplate = (resourceTemplateId) =>
+    dispatch(completeResourceLoadingWithTemplate(resourceTemplateId))
+
   if (!resourceKey) return <div id="editor">Loading ...</div>
 
   return (
     <AlertsContextProvider value={resourceEditErrorKey(resourceKey)}>
       <div id="editor">
         <Header triggerEditorMenu={props.triggerHandleOffsetMenu} />
-        <EditorPreviewModal />
         <PreviewModal />
         <ContextAlert />
         <ContextSuccess />
@@ -93,10 +108,18 @@ const Editor = (props) => {
         )}
         <TemplateVersionWarningModal />
         <MarcModal />
+        <ResourceTemplateChoiceModal choose={chooseResourceTemplate} />
         <InputLang />
         <RecentlyOpened />
-        <EditorActions />
-        <ResourceComponent />
+        {instanceKey ? (
+          // Each side has its own actions
+          <SideBySide workKey={resourceKey} instanceKey={instanceKey} />
+        ) : (
+          <React.Fragment>
+            <EditorActions />
+            <ResourceComponent />
+          </React.Fragment>
+        )}
       </div>
     </AlertsContextProvider>
   )

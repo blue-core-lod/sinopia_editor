@@ -4,6 +4,7 @@ import {
   hasRelationships,
   hasSearchRelationships,
   selectSearchRelationships,
+  selectInstanceUris,
 } from "selectors/relationships"
 
 describe("selectRelationships()", () => {
@@ -118,5 +119,47 @@ describe("selectSearchRelationships()", () => {
         "http://localhost:3000/resource/922b24cb-0b5f-4df6-88d2-cb9efdf3f373",
       ],
     })
+  })
+})
+
+describe("selectInstanceUris()", () => {
+  const workUri = "http://localhost:3000/works/w1"
+  const instanceUri = (id) => `http://localhost:3000/instances/${id}`
+  const hasInstance = (subject, object) =>
+    `<${subject}> <http://id.loc.gov/ontologies/bibframe/hasInstance> <${object}> .`
+
+  const workState = ({ bfInstanceRefs = [], unusedRDF = null } = {}) => {
+    const state = createState()
+    state.entities.subjects.w1 = {
+      key: "w1",
+      uri: workUri,
+      bfInstanceRefs,
+    }
+    state.editor.unusedRDF = { w1: unusedRDF }
+    return state
+  }
+
+  it("returns the instances from the work's values", () => {
+    const state = workState({ bfInstanceRefs: [instanceUri("i1")] })
+
+    expect(selectInstanceUris(state, "w1")).toEqual([instanceUri("i1")])
+  })
+
+  it("adds the instances from triples the template can't edit, once each", () => {
+    const state = workState({
+      bfInstanceRefs: [instanceUri("i1")],
+      unusedRDF: [
+        hasInstance(workUri, instanceUri("i1")),
+        hasInstance(workUri, instanceUri("i2")),
+        // Another subject's, and one outside Blue Core
+        hasInstance("http://localhost:3000/works/other", instanceUri("i3")),
+        hasInstance(workUri, "http://id.loc.gov/instances/i4"),
+      ].join("\n"),
+    })
+
+    expect(selectInstanceUris(state, "w1")).toEqual([
+      instanceUri("i1"),
+      instanceUri("i2"),
+    ])
   })
 })

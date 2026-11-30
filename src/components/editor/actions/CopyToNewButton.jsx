@@ -13,7 +13,10 @@ import { newResourceCopy } from "actionCreators/resources"
 
 const CopyToNewButton = (props) => {
   const dispatch = useDispatch()
-  const resourceKey = useSelector((state) => selectCurrentResourceKey(state))
+  const currentResourceKey = useSelector((state) =>
+    selectCurrentResourceKey(state),
+  )
+  const resourceKey = props.resourceKey || currentResourceKey
   const resource = useSelector((state) => selectNormSubject(state, resourceKey))
 
   const handleClick = () => {
@@ -40,6 +43,8 @@ const CopyToNewButton = (props) => {
 CopyToNewButton.propTypes = {
   copyResourceToEditor: PropTypes.func,
   id: PropTypes.string,
+  // Defaults to the current resource
+  resourceKey: PropTypes.string,
 }
 
 export default CopyToNewButton

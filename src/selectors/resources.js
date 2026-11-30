@@ -137,6 +137,10 @@ export const resourceHasChangesSinceLastSave = (state, resourceKey) => {
 
 export const selectResourceKeys = (state) => state.editor.resources
 
+// The instance shown beside a work, if any
+export const selectSideBySideInstanceKey = (state, workKey) =>
+  state.editor.sideBySide?.[workKey]
+
 export const selectResourceUriMap = (state) => {
   const resourceKeys = selectResourceKeys(state)
   const resourceUriMap = {}
