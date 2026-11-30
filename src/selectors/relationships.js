@@ -23,23 +23,34 @@ export const selectRelationships = (state, resourceKey) => {
   }
 }
 
-const hasInstancePattern =
-  /^<([^>]+)> <http:\/\/id\.loc\.gov\/ontologies\/bibframe\/hasInstance> <([^>]+)> \.$/
+const BF = "http://id.loc.gov/ontologies/bibframe/"
+
+// The Blue Core objects of a resource's predicate in the triples its template
+// can't edit. Unused RDF is canonical N-Quads, one triple per line.
+const unusedObjectUris = (state, resourceKey, predicate) => {
+  const uri = selectNormSubject(state, resourceKey)?.uri
+  const prefix = `<${uri}> <${predicate}> <`
+  return (selectUnusedRDF(state, resourceKey) || "")
+    .split("\n")
+    .filter((line) => line.startsWith(prefix) && line.endsWith("> ."))
+    .map((line) => line.slice(prefix.length, -"> .".length))
+    .filter(isBlueCoreUri)
+}
 
 // A work's instances: those in its values, plus bf:hasInstance triples its
 // template can't edit (a Work template may have no hasInstance property).
-// Unused RDF is canonical N-Quads, one triple per line.
-export const selectInstanceUris = (state, resourceKey) => {
-  const { bfInstanceRefs } = selectRelationships(state, resourceKey)
-  const uri = selectNormSubject(state, resourceKey)?.uri
-  const unusedRDF = selectUnusedRDF(state, resourceKey)
-  const unusedRefs = (unusedRDF || "")
-    .split("\n")
-    .map((line) => line.match(hasInstancePattern))
-    .filter((match) => match && match[1] === uri && isBlueCoreUri(match[2]))
-    .map((match) => match[2])
-  return _.uniq([...bfInstanceRefs, ...unusedRefs])
-}
+export const selectInstanceUris = (state, resourceKey) =>
+  _.uniq([
+    ...selectRelationships(state, resourceKey).bfInstanceRefs,
+    ...unusedObjectUris(state, resourceKey, `${BF}hasInstance`),
+  ])
+
+// An instance's works, likewise from bf:instanceOf
+export const selectWorkUris = (state, resourceKey) =>
+  _.uniq([
+    ...selectRelationships(state, resourceKey).bfWorkRefs,
+    ...unusedObjectUris(state, resourceKey, `${BF}instanceOf`),
+  ])
 
 const emptyRelationships = {
   bfAdminMetadataRefs: [],

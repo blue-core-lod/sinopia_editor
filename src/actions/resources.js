@@ -202,7 +202,7 @@ export const setPendingResourceTemplateSelection = (
   asNewResource,
   errorKey,
   keycloak,
-  pairWithWorkKey = null,
+  pairing = null,
 ) => ({
   type: "SET_PENDING_RESOURCE_TEMPLATE_SELECTION",
   payload: {
@@ -212,7 +212,7 @@ export const setPendingResourceTemplateSelection = (
     asNewResource,
     errorKey,
     keycloak,
-    pairWithWorkKey,
+    pairing,
   },
 })
 

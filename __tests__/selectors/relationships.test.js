@@ -5,6 +5,7 @@ import {
   hasSearchRelationships,
   selectSearchRelationships,
   selectInstanceUris,
+  selectWorkUris,
 } from "selectors/relationships"
 
 describe("selectRelationships()", () => {
@@ -161,5 +162,29 @@ describe("selectInstanceUris()", () => {
       instanceUri("i1"),
       instanceUri("i2"),
     ])
+  })
+})
+
+describe("selectWorkUris()", () => {
+  const instanceUri = "http://localhost:3000/instances/i1"
+  const workUri = (id) => `http://localhost:3000/works/${id}`
+
+  it("returns the works from the instance's values and from triples the template can't edit", () => {
+    const state = createState()
+    state.entities.subjects.i1 = {
+      key: "i1",
+      uri: instanceUri,
+      bfWorkRefs: [workUri("w1")],
+    }
+    state.editor.unusedRDF = {
+      i1: [
+        `<${instanceUri}> <http://id.loc.gov/ontologies/bibframe/instanceOf> <${workUri("w1")}> .`,
+        `<${instanceUri}> <http://id.loc.gov/ontologies/bibframe/instanceOf> <${workUri("w2")}> .`,
+        // A work's instances aren't its works
+        `<${instanceUri}> <http://id.loc.gov/ontologies/bibframe/hasInstance> <${workUri("w3")}> .`,
+      ].join("\n"),
+    }
+
+    expect(selectWorkUris(state, "i1")).toEqual([workUri("w1"), workUri("w2")])
   })
 })

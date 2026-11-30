@@ -99,9 +99,10 @@ export const loadResource =
       // payload's own sinopia:hasResourceTemplate triple is still consumed by
       // addResourceFromDataset, so it doesn't become unused RDF.
       resourceTemplateId: overrideResourceTemplateId = null,
-      // The work to show this resource beside once the user chooses a
-      // template for it (see dispatchResourceBesideWork)
-      pairWithWorkKey = null,
+      // What to show this resource side by side with once the user chooses a
+      // template for it: {workKey} if it is the instance, {instanceKey} if it
+      // is the work (see dispatchResourceSideBySide)
+      pairing = null,
     } = {},
   ) =>
   (dispatch) => {
@@ -124,7 +125,7 @@ export const loadResource =
               asNewResource,
               errorKey,
               keycloak,
-              pairWithWorkKey,
+              pairing,
             ),
           )
           dispatch(showModal("ResourceTemplateChoiceModal"))
@@ -240,15 +241,20 @@ export const dispatchResourceForEditor =
   }
 
 /**
- * A thunk that opens a loaded instance beside its work, leaving the work the
- * current resource.
+ * A thunk that opens a loaded resource side by side with an open one. The work
+ * is always the current resource: a loaded instance ({workKey}) opens beside
+ * its work, and a loaded work ({instanceKey}) becomes current with the
+ * instance beside it.
  */
-export const dispatchResourceBesideWork =
-  (result, uri, workKey, keycloak) => (dispatch) => {
-    const options = { makeCurrent: false }
+export const dispatchResourceSideBySide =
+  (result, uri, { workKey, instanceKey }, keycloak) =>
+  (dispatch) => {
+    const options = { makeCurrent: !workKey }
     if (!dispatch(dispatchResourceForEditor(result, uri, options, keycloak)))
       return false
-    dispatch(showSideBySide(workKey, result[1].key))
+    const resourceKey = result[1].key
+    if (workKey) dispatch(showSideBySide(workKey, resourceKey))
+    else dispatch(showSideBySide(resourceKey, instanceKey))
     return true
   }
 
@@ -271,7 +277,7 @@ export const completeResourceLoadingWithTemplate =
       asNewResource,
       errorKey,
       keycloak,
-      pairWithWorkKey,
+      pairing,
     } = pending
 
     // Clear pending state
@@ -298,9 +304,9 @@ export const completeResourceLoadingWithTemplate =
         )
         dispatch(loadRelationships(resource.key, uri, errorKey))
         const result = [response, resource, unusedDataset, dataset]
-        if (pairWithWorkKey)
+        if (pairing)
           return dispatch(
-            dispatchResourceBesideWork(result, uri, pairWithWorkKey, keycloak),
+            dispatchResourceSideBySide(result, uri, pairing, keycloak),
           )
         return dispatch(
           dispatchResourceForEditor(result, uri, { asNewResource }, keycloak),

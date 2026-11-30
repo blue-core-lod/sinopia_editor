@@ -1,4 +1,7 @@
-import { showInstanceBesideWork } from "actionCreators/sideBySide"
+import {
+  showInstanceBesideWork,
+  showWorkBesideInstance,
+} from "actionCreators/sideBySide"
 import {
   completeResourceLoadingWithTemplate,
   loadResourceForEditor,
@@ -109,5 +112,82 @@ describe("showInstanceBesideWork()", () => {
     const instanceKey = editor.sideBySide[workKey]
     expect(uriOf(store, instanceKey)).toBe(instanceUri(5))
     expect(editor.currentResource).toBe(workKey)
+  })
+})
+
+describe("showWorkBesideInstance()", () => {
+  it("opens the instance's work and shows the instance beside it", async () => {
+    const store = createStore(createState())
+    // A secondary instance: the one the user is on is shown, primary or not
+    const instanceKey = await open(store, instanceUri(2))
+
+    const result = await store.dispatch(
+      showWorkBesideInstance(instanceKey, "testerrorkey"),
+    )
+
+    expect(result).toBe(true)
+    const { editor } = store.getState()
+    // The work becomes the page's resource, as when starting from the work
+    const workKey = editor.currentResource
+    expect(uriOf(store, workKey)).toBe(workUri(1))
+    expect(editor.sideBySide).toEqual({ [workKey]: instanceKey })
+  })
+
+  it("uses the work when it is already open", async () => {
+    const store = createStore(createState())
+    const workKey = await open(store, workUri(1))
+    const instanceKey = await open(store, instanceUri(3))
+    const fetchSpy = jest.spyOn(sinopiaApi, "fetchResource")
+
+    await store.dispatch(showWorkBesideInstance(instanceKey, "testerrorkey"))
+
+    const { editor } = store.getState()
+    expect(editor.currentResource).toBe(workKey)
+    expect(editor.sideBySide).toEqual({ [workKey]: instanceKey })
+    expect(editor.resources).toEqual([workKey, instanceKey])
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it("says so when the instance has no work", async () => {
+    const store = createStore(createState())
+    const instanceKey = await open(
+      store,
+      "http://localhost:3000/resource/9c5bd9f5-1804-45bd-99ed-b6e3774c896e",
+    )
+
+    const result = await store.dispatch(
+      showWorkBesideInstance(instanceKey, "testerrorkey"),
+    )
+
+    expect(result).toBe(false)
+    expect(store.getState().editor.sideBySide).toEqual({})
+    expect(store.getState().editor.errors.testerrorkey).toEqual([
+      "This instance has no work to show beside it.",
+    ])
+  })
+
+  it("shows the work beside the instance once its template is chosen", async () => {
+    const store = createStore(createState())
+    const instanceKey = await open(store, instanceUri(6))
+
+    const result = await store.dispatch(
+      showWorkBesideInstance(instanceKey, "testerrorkey"),
+    )
+
+    // The work names no template, so the user is asked for one
+    expect(result).toBe(false)
+    expect(store.getState().editor.currentModal).toEqual([
+      "ResourceTemplateChoiceModal",
+    ])
+
+    await store.dispatch(
+      completeResourceLoadingWithTemplate("resourceTemplate:bf2:Work"),
+    )
+
+    const { editor } = store.getState()
+    const workKey = editor.currentResource
+    expect(uriOf(store, workKey)).toBe(workUri(7))
+    expect(editor.sideBySide).toEqual({ [workKey]: instanceKey })
   })
 })

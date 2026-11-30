@@ -31,6 +31,11 @@ const resourceFilenames = {
   "0a1b2c3d-1111-4aaa-8bbb-000000000004": "side_by_side_untemplated_work.json",
   "0a1b2c3d-1111-4aaa-8bbb-000000000005":
     "side_by_side_untemplated_instance.json",
+  // An instance whose work names no template
+  "0a1b2c3d-1111-4aaa-8bbb-000000000006":
+    "side_by_side_instance_of_untemplated_work.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000007":
+    "side_by_side_untemplated_instance_work.json",
 }
 
 const templateFilenames = {

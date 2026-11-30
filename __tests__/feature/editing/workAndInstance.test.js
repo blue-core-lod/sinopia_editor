@@ -167,3 +167,46 @@ describe("showing a work and its instance side by side", () => {
     await screen.findByRole("region", { name: "Untemplated Instance" })
   }, 15000)
 })
+
+describe("showing an instance beside its work", () => {
+  it("toggles from the instance to the work beside it", async () => {
+    // side_by_side_instance.json is an instance of side_by_side_work.json
+    renderApp(
+      null,
+      createHistory([
+        "/editor/resource/instances/0a1b2c3d-1111-4aaa-8bbb-000000000003",
+      ]),
+    )
+
+    await screen.findByText("Primary Instance", {
+      selector: resourceHeaderSelector,
+    })
+    const instanceToggle = screen.getByRole("group", { name: "Instance view" })
+    expect(
+      within(instanceToggle).getByRole("button", { name: "Instance" }),
+    ).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(
+      within(instanceToggle).getByRole("button", { name: "Work and Instance" }),
+    )
+
+    await screen.findByRole("region", { name: "BF Work" })
+    screen.getByRole("region", { name: "Primary Instance" })
+  }, 15000)
+
+  it("can't show an instance without a work beside one", async () => {
+    renderApp(
+      null,
+      createHistory([
+        "/editor/resource/resource/9c5bd9f5-1804-45bd-99ed-b6e3774c896e",
+      ]),
+    )
+
+    const instanceToggle = await screen.findByRole("group", {
+      name: "Instance view",
+    })
+    expect(
+      within(instanceToggle).getByRole("button", { name: "Work and Instance" }),
+    ).toBeDisabled()
+  }, 15000)
+})

@@ -2,11 +2,11 @@
 
 import rdf from "rdf-ext"
 import { addError, clearErrors } from "actions/errors"
-import { showSideBySide } from "actions/resources"
-import { dispatchResourceBesideWork, loadResource } from "./resources"
+import { setCurrentResource, showSideBySide } from "actions/resources"
+import { dispatchResourceSideBySide, loadResource } from "./resources"
 import { fetchResource } from "sinopiaApi"
 import { selectNormSubject, selectResourceUriMap } from "selectors/resources"
-import { selectInstanceUris } from "selectors/relationships"
+import { selectInstanceUris, selectWorkUris } from "selectors/relationships"
 
 const secondaryInstanceClass =
   "http://id.loc.gov/ontologies/bflc/SecondaryInstance"
@@ -70,9 +70,45 @@ export const showInstanceBesideWork =
       return true
     }
 
+    const pairing = { workKey }
     const result = await dispatch(
-      loadResource(uri, errorKey, { keycloak, pairWithWorkKey: workKey }),
+      loadResource(uri, errorKey, { keycloak, pairing }),
     )
     if (!result) return false
-    return dispatch(dispatchResourceBesideWork(result, uri, workKey, keycloak))
+    return dispatch(dispatchResourceSideBySide(result, uri, pairing, keycloak))
+  }
+
+/**
+ * A thunk that shows an instance beside its work, opening the work if it isn't
+ * open already. The work becomes the current resource, as when the instance is
+ * shown from the work. This instance is shown, whether primary or not.
+ * @return {Promise<boolean>} true if they are shown; false if there is no
+ *   work, it couldn't be loaded, or the user is choosing its template first
+ *   (they are shown once they do).
+ */
+export const showWorkBesideInstance =
+  (instanceKey, errorKey, keycloak) => async (dispatch, getState) => {
+    dispatch(clearErrors(errorKey))
+    // An instance is of one work; if it names more, the first is used
+    const [uri] = selectWorkUris(getState(), instanceKey)
+    if (!uri) {
+      dispatch(
+        addError(errorKey, "This instance has no work to show beside it."),
+      )
+      return false
+    }
+
+    const openKey = selectResourceUriMap(getState())[uri]
+    if (openKey) {
+      dispatch(setCurrentResource(openKey))
+      dispatch(showSideBySide(openKey, instanceKey))
+      return true
+    }
+
+    const pairing = { instanceKey }
+    const result = await dispatch(
+      loadResource(uri, errorKey, { keycloak, pairing }),
+    )
+    if (!result) return false
+    return dispatch(dispatchResourceSideBySide(result, uri, pairing, keycloak))
   }

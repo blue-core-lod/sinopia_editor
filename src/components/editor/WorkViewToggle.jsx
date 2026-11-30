@@ -6,9 +6,12 @@ import { useDispatch, useSelector } from "react-redux"
 import { Check } from "react-bootstrap-icons"
 import { selectSubjectTemplateForSubject } from "selectors/templates"
 import { selectSideBySideInstanceKey } from "selectors/resources"
-import { selectInstanceUris } from "selectors/relationships"
+import { selectInstanceUris, selectWorkUris } from "selectors/relationships"
 import { hideSideBySide, setCurrentResource } from "actions/resources"
-import { showInstanceBesideWork } from "actionCreators/sideBySide"
+import {
+  showInstanceBesideWork,
+  showWorkBesideInstance,
+} from "actionCreators/sideBySide"
 import { kindForSubjectTemplate } from "utilities/resourceKind"
 import useAlerts from "hooks/useAlerts"
 import { useKeycloak } from "KeycloakContext"
@@ -29,23 +32,34 @@ Option.propTypes = {
   children: PropTypes.node.isRequired,
 }
 
-// Switches between a work alone and the work beside its primary instance. On
-// the instance's side (pairedWorkKey set), "Instance" opens the instance alone.
+// Switches between a work alone and the work beside its primary instance, or
+// between an instance alone and the instance beside its work. Beside its work
+// (pairedWorkKey set), "Instance" opens the instance alone.
 const WorkViewToggle = ({ resourceKey, pairedWorkKey }) => {
   const dispatch = useDispatch()
   const errorKey = useAlerts()
   const { keycloak } = useKeycloak()
   const [isLoading, setLoading] = useState(false)
-  const workKey = pairedWorkKey || resourceKey
   const kind = useSelector((state) =>
     kindForSubjectTemplate(selectSubjectTemplateForSubject(state, resourceKey)),
   )
   const isSideBySide = useSelector(
-    (state) => !!selectSideBySideInstanceKey(state, workKey),
+    (state) => !!selectSideBySideInstanceKey(state, resourceKey),
   )
   const hasInstances = useSelector(
-    (state) => selectInstanceUris(state, workKey).length > 0,
+    (state) => selectInstanceUris(state, resourceKey).length > 0,
   )
+  const hasWork = useSelector(
+    (state) => selectWorkUris(state, resourceKey).length > 0,
+  )
+
+  const showSideBySide = (thunk) => {
+    if (isLoading) return
+    setLoading(true)
+    dispatch(thunk(resourceKey, errorKey, keycloak)).finally(() =>
+      setLoading(false),
+    )
+  }
 
   if (pairedWorkKey) {
     return (
@@ -53,7 +67,7 @@ const WorkViewToggle = ({ resourceKey, pairedWorkKey }) => {
         <Option
           isActive={false}
           onClick={() => {
-            dispatch(hideSideBySide(workKey))
+            dispatch(hideSideBySide(pairedWorkKey))
             dispatch(setCurrentResource(resourceKey))
           }}
         >
@@ -64,15 +78,24 @@ const WorkViewToggle = ({ resourceKey, pairedWorkKey }) => {
     )
   }
 
-  if (kind !== "work") return null
-
-  const handleShowInstance = () => {
-    if (isSideBySide || isLoading) return
-    setLoading(true)
-    dispatch(showInstanceBesideWork(resourceKey, errorKey, keycloak)).finally(
-      () => setLoading(false),
+  if (kind === "instance") {
+    return (
+      <div className="work-view-toggle" role="group" aria-label="Instance view">
+        <Option isActive={true}>Instance</Option>
+        <Option
+          isActive={false}
+          onClick={() => showSideBySide(showWorkBesideInstance)}
+          disabled={!hasWork}
+          title={hasWork ? undefined : "This instance has no work"}
+          aria-busy={isLoading || undefined}
+        >
+          Work and Instance
+        </Option>
+      </div>
     )
   }
+
+  if (kind !== "work") return null
 
   return (
     <div className="work-view-toggle" role="group" aria-label="Work view">
@@ -84,7 +107,9 @@ const WorkViewToggle = ({ resourceKey, pairedWorkKey }) => {
       </Option>
       <Option
         isActive={isSideBySide}
-        onClick={handleShowInstance}
+        onClick={() => {
+          if (!isSideBySide) showSideBySide(showInstanceBesideWork)
+        }}
         disabled={!hasInstances}
         title={hasInstances ? undefined : "This work has no instances"}
         aria-busy={isLoading || undefined}
