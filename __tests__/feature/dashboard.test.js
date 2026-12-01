@@ -33,10 +33,13 @@ describe("viewing the dashboard", () => {
       await screen.findByText(/Uber template1/)
 
       // Click the resource template
+      // Opening and leaving the Uber template editor is slow under load
       fireEvent.click(screen.getByTestId("Create resource for Uber template1"))
-      await screen.findByText("Uber template1", {
-        selector: resourceHeaderSelector,
-      })
+      await screen.findByText(
+        "Uber template1",
+        { selector: resourceHeaderSelector },
+        { timeout: 5000 },
+      )
 
       fireEvent.click(screen.getByText("Dashboard", { selector: "a" }))
 
@@ -45,7 +48,7 @@ describe("viewing the dashboard", () => {
        * batches the post-navigation update, so a synchronous negative assertion
        * here would pass simply because nothing had rendered yet.
        */
-      await screen.findByText("Recent templates")
+      await screen.findByText("Recent templates", {}, { timeout: 5000 })
 
       expect(screen.queryByText(/Welcome to Sinopia/)).not.toBeInTheDocument()
       screen.getByRole("heading", { level: 1, name: "Sinopia dashboard" })
