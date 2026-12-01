@@ -19,12 +19,20 @@ import ViewButton from "../../buttons/ViewButton"
 import useAlerts from "hooks/useAlerts"
 import _ from "lodash"
 
+// Versions are newest first, and the newest is the default "compare from"
+const newestVersionId = (versions) =>
+  _.isEmpty(versions) ? undefined : String(_.first(versions).id)
+
 const Versions = ({ resource }) => {
   const dispatch = useDispatch()
   const errorKey = useAlerts()
   const versions = useSelector((state) => selectVersions(state, resource.key))
 
-  const [compareFrom, setCompareFrom] = useState()
+  // Seeded from the cached versions too, since collapsing the Versions box
+  // remounts this component without fetching them again
+  const [compareFrom, setCompareFrom] = useState(() =>
+    newestVersionId(versions),
+  )
   const [compareTo, setCompareTo] = useState("current")
   const [canDiff, setCanDiff] = useState(true)
   const [isLoadingView, setLoadingView] = useState(false)
@@ -57,7 +65,7 @@ const Versions = ({ resource }) => {
     if (!_.isEmpty(versions)) return
     fetchResourceVersions(resource.uri).then((newVersions) => {
       dispatch(setVersions(resource.key, newVersions.reverse()))
-      setCompareFrom(String(_.first(newVersions).id))
+      setCompareFrom(newestVersionId(newVersions))
     })
   }, [resource.uri, resource.key, versions, dispatch])
 
