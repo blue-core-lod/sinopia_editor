@@ -61,6 +61,24 @@ describe("<LeftNav />", () => {
     expect(screen.queryByText("Compare from/to")).not.toBeInTheDocument()
   })
 
+  it("keeps a default 'compare from' version after collapsing and reopening", async () => {
+    sinopiaApi.fetchResourceVersions.mockResolvedValue([
+      { id: 1, timestamp: "2020-08-20T11:34:40.887Z", user: "havram" },
+      { id: 2, timestamp: "2020-08-21T11:34:40.887Z", user: "havram" },
+    ])
+    renderNav(createState({ hasResourceWithLiteral: true }))
+    const toggle = screen.getByRole("button", { name: "Versions" })
+
+    fireEvent.click(toggle)
+    await screen.findByText("Compare from/to")
+    expect(screen.getByTestId("Compare from version 2")).toBeChecked()
+
+    fireEvent.click(toggle) // collapse
+    fireEvent.click(toggle) // reopen, with the versions now cached
+    await screen.findByText("Compare from/to")
+    expect(screen.getByTestId("Compare from version 2")).toBeChecked()
+  })
+
   it("shows Relationships only when the resource has some", () => {
     const state = createState({ hasResourceWithLiteral: true })
     renderNav(state)
