@@ -141,6 +141,15 @@ export const selectResourceKeys = (state) => state.editor.resources
 export const selectSideBySideInstanceKey = (state, workKey) =>
   state.editor.sideBySide?.[workKey]
 
+// The side by side pairing a resource is in, in the form loadResource takes:
+// {workKey} if it is the instance, {instanceKey} if it is the work, or null
+export const selectSideBySidePairing = (state, resourceKey) => {
+  const sideBySide = state.editor.sideBySide || {}
+  if (sideBySide[resourceKey]) return { instanceKey: sideBySide[resourceKey] }
+  const workKey = _.findKey(sideBySide, (key) => key === resourceKey)
+  return workKey ? { workKey } : null
+}
+
 export const selectResourceUriMap = (state) => {
   const resourceKeys = selectResourceKeys(state)
   const resourceUriMap = {}

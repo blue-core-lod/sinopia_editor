@@ -5,6 +5,7 @@ import { showValidationErrors } from "actions/errors"
 import {
   selectFullSubject,
   selectPickSubject,
+  selectSideBySidePairing,
   selectTemplateVersionCheck,
 } from "selectors/resources"
 import {
@@ -18,6 +19,7 @@ import { isBfWork, isBfInstance } from "utilities/Bibframe"
 import { resourceEditErrorKey } from "utilities/errorKeyFactory"
 import {
   dispatchResourceForEditor,
+  dispatchResourceSideBySide,
   loadResource,
   saveResource,
 } from "./resources"
@@ -109,17 +111,18 @@ export const republishWithLatestTemplate =
         return false
       }
 
+      // Read before the clear, which ends the pairing, so the rebuilt resource
+      // goes back into it.
+      const pairing = selectSideBySidePairing(getState(), resourceKey)
       dispatch(clearResource(resourceKey))
       // No version check on this reload: it would hit the API before the save
       // below, come back is_latest: false, and could replace the success
       // message with the warning again.
+      const options = { checkTemplateVersion: false }
       dispatch(
-        dispatchResourceForEditor(
-          result,
-          uri,
-          { checkTemplateVersion: false },
-          keycloak,
-        ),
+        pairing
+          ? dispatchResourceSideBySide(result, uri, pairing, keycloak, options)
+          : dispatchResourceForEditor(result, uri, options, keycloak),
       )
 
       if (skipValidation) {

@@ -7,6 +7,7 @@ import ResourceComponent from "./ResourceComponent"
 import ErrorMessages from "./ErrorMessages"
 import AlertsContextProvider from "components/alerts/AlertsContextProvider"
 import ContextAlert from "components/alerts/ContextAlert"
+import ContextSuccess from "components/alerts/ContextSuccess"
 import {
   displayResourceValidations,
   hasValidationErrors as hasValidationErrorsSelector,
@@ -30,6 +31,7 @@ const SideBySide = ({ workKey, instanceKey }) => {
       <AlertsContextProvider value={resourceEditErrorKey(instanceKey)}>
         <div className="side-by-side-instance">
           <ContextAlert />
+          <ContextSuccess />
           {displayErrors && hasValidationErrors && (
             <ErrorMessages resourceKey={instanceKey} />
           )}

@@ -39,6 +39,7 @@ import {
   selectValue,
   selectFullSubject,
   selectMainTitleProperty,
+  selectResourceKeys,
   selectTemplateUsage,
 } from "selectors/resources"
 import { newLiteralValue, newValueSubject } from "utilities/valueFactory"
@@ -103,11 +104,17 @@ export const loadResource =
       // template for it: {workKey} if it is the instance, {instanceKey} if it
       // is the work (see dispatchResourceSideBySide)
       pairing = null,
+      // [dataset, response] from a fetchResource already made for this uri,
+      // so it isn't fetched again
+      fetched = null,
     } = {},
   ) =>
   (dispatch) => {
     dispatch(clearErrors(errorKey))
-    return fetchResource(uri, { version })
+    const fetching = fetched
+      ? Promise.resolve(fetched)
+      : fetchResource(uri, { version })
+    return fetching
       .then(([dataset, response]) => {
         if (!dataset) return false
         const resourceTemplateId =
@@ -150,7 +157,7 @@ export const loadResource =
                 unusedDataset.size > 0 ? unusedDataset.toCanonical() : null,
               ),
             )
-            dispatch(loadRelationships(resource.key, uri, errorKey))
+            dispatch(loadRelationships(resource.key, uri, unusedDataset))
             return [response, resource, unusedDataset, dataset]
           })
           .catch((err) => {
@@ -244,13 +251,20 @@ export const dispatchResourceForEditor =
  * A thunk that opens a loaded resource side by side with an open one. The work
  * is always the current resource: a loaded instance ({workKey}) opens beside
  * its work, and a loaded work ({instanceKey}) becomes current with the
- * instance beside it.
+ * instance beside it. If the other one was closed while this one loaded (or
+ * while its template was being chosen), this one opens alone.
+ * @param {Object} options passed on to dispatchResourceForEditor
  */
 export const dispatchResourceSideBySide =
-  (result, uri, { workKey, instanceKey }, keycloak) =>
-  (dispatch) => {
-    const options = { makeCurrent: !workKey }
-    if (!dispatch(dispatchResourceForEditor(result, uri, options, keycloak)))
+  (result, uri, { workKey, instanceKey }, keycloak, options = {}) =>
+  (dispatch, getState) => {
+    const otherKey = workKey || instanceKey
+    if (!selectResourceKeys(getState()).includes(otherKey))
+      return dispatch(dispatchResourceForEditor(result, uri, options, keycloak))
+    const sideOptions = { ...options, makeCurrent: !workKey }
+    if (
+      !dispatch(dispatchResourceForEditor(result, uri, sideOptions, keycloak))
+    )
       return false
     const resourceKey = result[1].key
     if (workKey) dispatch(showSideBySide(workKey, resourceKey))
@@ -302,7 +316,7 @@ export const completeResourceLoadingWithTemplate =
             unusedDataset.size > 0 ? unusedDataset.toCanonical() : null,
           ),
         )
-        dispatch(loadRelationships(resource.key, uri, errorKey))
+        dispatch(loadRelationships(resource.key, uri, unusedDataset))
         const result = [response, resource, unusedDataset, dataset]
         if (pairing)
           return dispatch(
@@ -460,6 +474,7 @@ export const newResourceFromDataset =
             unusedDataset.size > 0 ? unusedDataset.toCanonical() : null,
           ),
         )
+        dispatch(loadRelationships(resource.key, resource.uri, unusedDataset))
         dispatch(setCurrentResource(resource.key))
         if (!asNewResource) dispatch(loadResourceFinished(resource.key))
         return true

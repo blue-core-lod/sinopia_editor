@@ -1,6 +1,4 @@
 import { selectNormSubject } from "./resources"
-import { selectUnusedRDF } from "./modals"
-import { isBlueCoreUri } from "utilities/Utilities"
 import _ from "lodash"
 
 // Merges relationships from the resource and inferred relationships
@@ -23,34 +21,15 @@ export const selectRelationships = (state, resourceKey) => {
   }
 }
 
-const BF = "http://id.loc.gov/ontologies/bibframe/"
-
-// The Blue Core objects of a resource's predicate in the triples its template
-// can't edit. Unused RDF is canonical N-Quads, one triple per line.
-const unusedObjectUris = (state, resourceKey, predicate) => {
-  const uri = selectNormSubject(state, resourceKey)?.uri
-  const prefix = `<${uri}> <${predicate}> <`
-  return (selectUnusedRDF(state, resourceKey) || "")
-    .split("\n")
-    .filter((line) => line.startsWith(prefix) && line.endsWith("> ."))
-    .map((line) => line.slice(prefix.length, -"> .".length))
-    .filter(isBlueCoreUri)
-}
-
 // A work's instances: those in its values, plus bf:hasInstance triples its
-// template can't edit (a Work template may have no hasInstance property).
+// template can't edit (a Work template may have no hasInstance property),
+// recorded at load by loadRelationships
 export const selectInstanceUris = (state, resourceKey) =>
-  _.uniq([
-    ...selectRelationships(state, resourceKey).bfInstanceRefs,
-    ...unusedObjectUris(state, resourceKey, `${BF}hasInstance`),
-  ])
+  selectRelationships(state, resourceKey).bfInstanceRefs
 
 // An instance's works, likewise from bf:instanceOf
 export const selectWorkUris = (state, resourceKey) =>
-  _.uniq([
-    ...selectRelationships(state, resourceKey).bfWorkRefs,
-    ...unusedObjectUris(state, resourceKey, `${BF}instanceOf`),
-  ])
+  selectRelationships(state, resourceKey).bfWorkRefs
 
 const emptyRelationships = {
   bfAdminMetadataRefs: [],

@@ -5,7 +5,14 @@ import {
 import {
   completeResourceLoadingWithTemplate,
   loadResourceForEditor,
+  newResourceCopy,
 } from "actionCreators/resources"
+import { republishWithLatestTemplate } from "actionCreators/templateVersion"
+import {
+  clearResource,
+  setCurrentResource,
+  setTemplateVersionCheck,
+} from "actions/resources"
 import * as sinopiaApi from "sinopiaApi"
 import Config from "Config"
 import { createState } from "stateUtils"
@@ -115,6 +122,39 @@ describe("showInstanceBesideWork()", () => {
   })
 })
 
+describe("showInstanceBesideWork() fetching", () => {
+  it("fetches each instance once, the chosen one included", async () => {
+    const store = createStore(createState())
+    const workKey = await open(store, workUri(1))
+    const fetchSpy = jest.spyOn(sinopiaApi, "fetchResource")
+
+    await store.dispatch(showInstanceBesideWork(workKey, "testerrorkey"))
+
+    const fetchedUris = fetchSpy.mock.calls.map(([uri]) => uri)
+    fetchSpy.mockRestore()
+    expect(fetchedUris.filter((uri) => uri.includes("/instances/"))).toEqual([
+      instanceUri(2),
+      instanceUri(3),
+    ])
+  })
+
+  it("opens the instance alone when the work is closed before its template is chosen", async () => {
+    const store = createStore(createState())
+    const workKey = await open(store, workUri(4))
+    await store.dispatch(showInstanceBesideWork(workKey, "testerrorkey"))
+    store.dispatch(clearResource(workKey))
+
+    await store.dispatch(
+      completeResourceLoadingWithTemplate("resourceTemplate:bf2:Instance"),
+    )
+
+    const { editor } = store.getState()
+    expect(editor.sideBySide).toEqual({})
+    expect(uriOf(store, editor.currentResource)).toBe(instanceUri(5))
+    expect(editor.resources).toEqual([editor.currentResource])
+  })
+})
+
 describe("showWorkBesideInstance()", () => {
   it("opens the instance's work and shows the instance beside it", async () => {
     const store = createStore(createState())
@@ -189,5 +229,81 @@ describe("showWorkBesideInstance()", () => {
     const workKey = editor.currentResource
     expect(uriOf(store, workKey)).toBe(workUri(7))
     expect(editor.sideBySide).toEqual({ [workKey]: instanceKey })
+  })
+})
+
+describe("a work and instance side by side", () => {
+  const openSideBySide = async (store) => {
+    const workKey = await open(store, workUri(1))
+    await store.dispatch(showInstanceBesideWork(workKey, "testerrorkey"))
+    return [workKey, store.getState().editor.sideBySide[workKey]]
+  }
+
+  const checkOlderVersion = (store, resourceKey, templateId) =>
+    store.dispatch(
+      setTemplateVersionCheck(resourceKey, {
+        is_latest: false,
+        compatible: true,
+        current_version_uri: templateId,
+      }),
+    )
+
+  // The fixtures don't pass validation against the latest template, so the
+  // cataloger goes ahead anyway (skipValidation): the same swap as a save.
+  it("stay side by side when the instance is re-published", async () => {
+    const store = createStore(createState())
+    const [workKey, instanceKey] = await openSideBySide(store)
+    checkOlderVersion(store, instanceKey, "resourceTemplate:bf2:Instance")
+
+    const result = await store.dispatch(
+      republishWithLatestTemplate(instanceKey, "testerrorkey", null, {
+        skipValidation: true,
+      }),
+    )
+
+    // Swapped in with its validation errors showing, and not saved
+    expect(result).toBe(false)
+    const { editor } = store.getState()
+    const newInstanceKey = editor.sideBySide[workKey]
+    expect(newInstanceKey).not.toBe(instanceKey)
+    expect(uriOf(store, newInstanceKey)).toBe(instanceUri(3))
+    expect(editor.currentResource).toBe(workKey)
+  })
+
+  it("stay side by side when the work is re-published", async () => {
+    const store = createStore(createState())
+    const [workKey, instanceKey] = await openSideBySide(store)
+    checkOlderVersion(store, workKey, "resourceTemplate:bf2:Work")
+
+    const result = await store.dispatch(
+      republishWithLatestTemplate(workKey, "testerrorkey", null, {
+        skipValidation: true,
+      }),
+    )
+
+    // Swapped in with its validation errors showing, and not saved
+    expect(result).toBe(false)
+    const { editor } = store.getState()
+    const newWorkKey = editor.currentResource
+    expect(newWorkKey).not.toBe(workKey)
+    expect(uriOf(store, newWorkKey)).toBe(workUri(1))
+    expect(editor.sideBySide).toEqual({ [newWorkKey]: instanceKey })
+  })
+
+  it("stay paired when either is copied, so going back shows them again", async () => {
+    const store = createStore(createState())
+    const [workKey, instanceKey] = await openSideBySide(store)
+
+    await store.dispatch(newResourceCopy(instanceKey))
+
+    // The copy opens alone
+    const { editor } = store.getState()
+    expect(editor.currentResource).not.toBe(workKey)
+    expect(editor.sideBySide[editor.currentResource]).toBeUndefined()
+
+    store.dispatch(setCurrentResource(workKey))
+    expect(store.getState().editor.sideBySide).toEqual({
+      [workKey]: instanceKey,
+    })
   })
 })

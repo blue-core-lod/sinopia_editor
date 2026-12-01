@@ -90,11 +90,11 @@ describe("loadResource", () => {
         keycloak,
       )
 
-      // loadRelationships is invoked async and do not wait for results
+      // With the triples the template didn't use
       expect(relationshipActionCreators.loadRelationships).toHaveBeenCalledWith(
         "abc123",
         uri,
-        "testerrorkey",
+        expect.objectContaining({ size: expect.any(Number) }),
       )
     })
   })

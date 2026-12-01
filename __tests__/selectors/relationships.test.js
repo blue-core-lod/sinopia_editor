@@ -124,19 +124,16 @@ describe("selectSearchRelationships()", () => {
 })
 
 describe("selectInstanceUris()", () => {
-  const workUri = "http://localhost:3000/works/w1"
   const instanceUri = (id) => `http://localhost:3000/instances/${id}`
-  const hasInstance = (subject, object) =>
-    `<${subject}> <http://id.loc.gov/ontologies/bibframe/hasInstance> <${object}> .`
 
-  const workState = ({ bfInstanceRefs = [], unusedRDF = null } = {}) => {
+  const workState = ({ bfInstanceRefs = [], relationships = null } = {}) => {
     const state = createState()
     state.entities.subjects.w1 = {
       key: "w1",
-      uri: workUri,
+      uri: "http://localhost:3000/works/w1",
       bfInstanceRefs,
     }
-    state.editor.unusedRDF = { w1: unusedRDF }
+    if (relationships) state.entities.relationships.w1 = relationships
     return state
   }
 
@@ -149,13 +146,7 @@ describe("selectInstanceUris()", () => {
   it("adds the instances from triples the template can't edit, once each", () => {
     const state = workState({
       bfInstanceRefs: [instanceUri("i1")],
-      unusedRDF: [
-        hasInstance(workUri, instanceUri("i1")),
-        hasInstance(workUri, instanceUri("i2")),
-        // Another subject's, and one outside Blue Core
-        hasInstance("http://localhost:3000/works/other", instanceUri("i3")),
-        hasInstance(workUri, "http://id.loc.gov/instances/i4"),
-      ].join("\n"),
+      relationships: { bfInstanceRefs: [instanceUri("i1"), instanceUri("i2")] },
     })
 
     expect(selectInstanceUris(state, "w1")).toEqual([
@@ -166,23 +157,19 @@ describe("selectInstanceUris()", () => {
 })
 
 describe("selectWorkUris()", () => {
-  const instanceUri = "http://localhost:3000/instances/i1"
   const workUri = (id) => `http://localhost:3000/works/${id}`
 
   it("returns the works from the instance's values and from triples the template can't edit", () => {
     const state = createState()
     state.entities.subjects.i1 = {
       key: "i1",
-      uri: instanceUri,
+      uri: "http://localhost:3000/instances/i1",
       bfWorkRefs: [workUri("w1")],
     }
-    state.editor.unusedRDF = {
-      i1: [
-        `<${instanceUri}> <http://id.loc.gov/ontologies/bibframe/instanceOf> <${workUri("w1")}> .`,
-        `<${instanceUri}> <http://id.loc.gov/ontologies/bibframe/instanceOf> <${workUri("w2")}> .`,
-        // A work's instances aren't its works
-        `<${instanceUri}> <http://id.loc.gov/ontologies/bibframe/hasInstance> <${workUri("w3")}> .`,
-      ].join("\n"),
+    state.entities.relationships.i1 = {
+      bfWorkRefs: [workUri("w1"), workUri("w2")],
+      // A work's instances aren't its works
+      bfInstanceRefs: [workUri("w3")],
     }
 
     expect(selectWorkUris(state, "i1")).toEqual([workUri("w1"), workUri("w2")])

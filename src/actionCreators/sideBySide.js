@@ -1,11 +1,16 @@
 // Copyright 2026 Stanford University see LICENSE for license
 
 import rdf from "rdf-ext"
+import _ from "lodash"
 import { addError, clearErrors } from "actions/errors"
 import { setCurrentResource, showSideBySide } from "actions/resources"
 import { dispatchResourceSideBySide, loadResource } from "./resources"
 import { fetchResource } from "sinopiaApi"
-import { selectNormSubject, selectResourceUriMap } from "selectors/resources"
+import {
+  selectNormSubject,
+  selectResourceKeys,
+  selectResourceUriMap,
+} from "selectors/resources"
 import { selectInstanceUris, selectWorkUris } from "selectors/relationships"
 
 const secondaryInstanceClass =
@@ -20,29 +25,38 @@ const isPrimaryInstance = (uri, dataset) =>
     rdf.namedNode(secondaryInstanceClass),
   ).size === 0
 
-// Checks the open instances first, from state, then fetches the others in
-// order, and stops at the first primary one. Falls back to the first instance
-// if none can be shown to be primary.
-const findPrimaryInstanceUri = async (instanceUris, getState) => {
-  if (instanceUris.length === 1) return instanceUris[0]
+// Checks the open instances first, from state, then fetches the others
+// together and takes the first primary one, in order. Falls back to the first
+// instance if none can be shown to be primary.
+// @return {Promise<{uri, fetched}>} fetched is its [dataset, response] if it
+//   was fetched here, for loadResource
+const findPrimaryInstance = async (instanceUris, getState) => {
   const state = getState()
   const uriMap = selectResourceUriMap(state)
+  if (instanceUris.length === 1) return { uri: instanceUris[0] }
   const openPrimaryUri = instanceUris.find((uri) => {
     if (!uriMap[uri]) return false
     const classes = selectNormSubject(state, uriMap[uri]).classes || []
     return !classes.includes(secondaryInstanceClass)
   })
-  if (openPrimaryUri) return openPrimaryUri
+  if (openPrimaryUri) return { uri: openPrimaryUri }
 
-  for (const uri of instanceUris.filter((uri) => !uriMap[uri])) {
-    try {
-      const [dataset] = await fetchResource(uri)
-      if (isPrimaryInstance(uri, dataset)) return uri
-    } catch (err) {
-      console.warn(`Could not check instance ${uri}: ${err.message || err}`)
-    }
-  }
-  return instanceUris[0]
+  const unopenedUris = instanceUris.filter((uri) => !uriMap[uri])
+  const fetches = await Promise.all(
+    unopenedUris.map((uri) =>
+      fetchResource(uri).catch((err) => {
+        console.warn(`Could not check instance ${uri}: ${err.message || err}`)
+        return null
+      }),
+    ),
+  )
+  const fetchedByUri = _.zipObject(unopenedUris, fetches)
+  const uri =
+    unopenedUris.find(
+      (uri) =>
+        fetchedByUri[uri] && isPrimaryInstance(uri, fetchedByUri[uri][0]),
+    ) || instanceUris[0]
+  return { uri, fetched: fetchedByUri[uri] || null }
 }
 
 /**
@@ -63,7 +77,9 @@ export const showInstanceBesideWork =
       return false
     }
 
-    const uri = await findPrimaryInstanceUri(instanceUris, getState)
+    const { uri, fetched } = await findPrimaryInstance(instanceUris, getState)
+    // The work may have been closed while the instances were checked
+    if (!selectResourceKeys(getState()).includes(workKey)) return false
     const openKey = selectResourceUriMap(getState())[uri]
     if (openKey) {
       dispatch(showSideBySide(workKey, openKey))
@@ -72,7 +88,7 @@ export const showInstanceBesideWork =
 
     const pairing = { workKey }
     const result = await dispatch(
-      loadResource(uri, errorKey, { keycloak, pairing }),
+      loadResource(uri, errorKey, { keycloak, pairing, fetched }),
     )
     if (!result) return false
     return dispatch(dispatchResourceSideBySide(result, uri, pairing, keycloak))

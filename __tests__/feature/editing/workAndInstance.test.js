@@ -1,7 +1,9 @@
-import { renderApp, createHistory } from "testUtils"
-import { fireEvent, screen, within } from "@testing-library/react"
+import { renderApp, createHistory, createStore } from "testUtils"
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import { featureSetup, resourceHeaderSelector } from "featureUtils"
 import * as sinopiaSearch from "sinopiaSearch"
+import { addSuccess } from "actions/errors"
+import { resourceEditErrorKey } from "utilities/errorKeyFactory"
 
 jest.mock("KeycloakContext", () => ({
   useKeycloak: jest.fn().mockReturnValue({}),
@@ -208,5 +210,25 @@ describe("showing an instance beside its work", () => {
     expect(
       within(instanceToggle).getByRole("button", { name: "Work and Instance" }),
     ).toBeDisabled()
+  }, 15000)
+
+  it("shows the instance's success messages in its pane", async () => {
+    const store = createStore()
+    renderApp(store, createHistory([workPath]))
+
+    await screen.findByRole("group", { name: "Work view" })
+    fireEvent.click(screen.getByRole("button", { name: "Work and Instance" }))
+    await screen.findByRole("region", { name: "Primary Instance" })
+
+    // As when the instance is exported from its pane
+    const { editor } = store.getState()
+    const instanceKey = editor.sideBySide[editor.currentResource]
+    act(() => {
+      store.dispatch(
+        addSuccess(resourceEditErrorKey(instanceKey), "Exported the instance"),
+      )
+    })
+
+    await screen.findByText("Exported the instance")
   }, 15000)
 })
