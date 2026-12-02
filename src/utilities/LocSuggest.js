@@ -6,9 +6,16 @@ import Config from "Config"
  * @param {string} type - Either "SimpleType" or "ComplexSubject"
  * @param {number} [offset=0] - Pagination offset
  * @param {string} [memberOf] - MADS/RDF collection URI to restrict results to
+ * @param {string} [baseUrl] - Suggest endpoint; defaults to the subjects service
  * @return {Promise<Object>} JSON results from the LOC Suggest Service
  */
-const suggest = (query, type, offset = 0, memberOf) => {
+const suggest = (
+  query,
+  type,
+  offset = 0,
+  memberOf,
+  baseUrl = Config.locSuggestBaseUrl,
+) => {
   const params = { q: query }
   if (type) params.rdftype = type
   if (memberOf) params.memberOf = memberOf
@@ -19,7 +26,7 @@ const suggest = (query, type, offset = 0, memberOf) => {
     searchtype: "left",
   })
 
-  return fetch(`${Config.locSuggestBaseUrl}?${urlParams}`)
+  return fetch(`${baseUrl}?${urlParams}`)
     .then((resp) => {
       if (!resp.ok)
         throw new Error(`LOC Suggest Service returned ${resp.statusText}`)

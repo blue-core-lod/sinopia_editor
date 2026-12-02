@@ -12,6 +12,7 @@ const Lookup = ({
   show,
   handleUpdateURI,
   handleUpdateLiteral,
+  authorityConfigs,
 }) => {
   const handleLiteralClick = (event) => {
     event.preventDefault()
@@ -45,7 +46,7 @@ const Lookup = ({
       <div className="row">
         <div className="col lookup-search-results">
           <LookupTabs
-            authorityConfigs={propertyTemplate.authorities}
+            authorityConfigs={authorityConfigs || propertyTemplate.authorities}
             query={query}
             handleUpdateURI={handleUpdateURI}
           />
@@ -63,6 +64,8 @@ Lookup.propTypes = {
   hideLookup: PropTypes.func.isRequired,
   handleUpdateURI: PropTypes.func.isRequired,
   handleUpdateLiteral: PropTypes.func.isRequired,
+  // Defaults to propertyTemplate.authorities
+  authorityConfigs: PropTypes.array,
 }
 
 export default Lookup

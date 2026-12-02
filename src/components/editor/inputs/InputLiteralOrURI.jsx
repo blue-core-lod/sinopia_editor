@@ -1,11 +1,16 @@
-import React from "react"
+import React, { useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import PropTypes from "prop-types"
 import InputLiteralValue from "./InputLiteralValue"
 import InputURIValue from "./InputURIValue"
 import InputLookupValue from "./InputLookupValue"
 import InputListValue from "./InputListValue"
+import LcshLookupModal, {
+  lcshModalName,
+} from "components/editor/inputs/lcsh/LcshLookupModal"
 import { addValue as addValueAction } from "actions/resources"
+import { showModal } from "actions/modals"
+import { isLcshLookup, otherAuthorities } from "utilities/lcshLookup"
 import {
   newBlankLiteralValue,
   newBlankUriValue,
@@ -27,6 +32,41 @@ const InputLiteralOrURI = ({
   const defaultLang = useSelector((state) =>
     selectDefaultLang(state, property.rootSubjectKey),
   )
+  const isLcsh = isLcshLookup(propertyTemplate.authorities)
+  // The value the LCSH modal writes first and the text it opens with
+  const [lcshTarget, setLcshTarget] = useState({
+    valueKey: null,
+    initialText: "",
+  })
+  const [otherAuthoritiesSearch, setOtherAuthoritiesSearch] = useState(null)
+
+  const handleOpenLcsh = (valueKey, initialText) => {
+    setLcshTarget({ valueKey, initialText })
+    dispatch(showModal(lcshModalName(property.key)))
+  }
+
+  // The modal has already closed itself. After a Save the target value is no
+  // longer a lookup, so search in a new blank value instead.
+  const handleSearchOtherAuthorities = (text) => {
+    let valueKey = lcshTarget.valueKey
+    const isLookup = fullProperty.values.some(
+      (value) =>
+        value.key === valueKey && value.component === "InputLookupValue",
+    )
+    if (!isLookup) {
+      const newValue = newBlankLookupValue(
+        property,
+        propertyTemplate.defaultUri,
+      )
+      dispatch(addValueAction(newValue))
+      valueKey = newValue.key
+    }
+    setOtherAuthoritiesSearch({
+      valueKey,
+      text: text || lcshTarget.initialText,
+      authorityConfigs: otherAuthorities(propertyTemplate.authorities),
+    })
+  }
 
   const inputValues = fullProperty.values.map((value) => {
     const props = {
@@ -39,7 +79,21 @@ const InputLiteralOrURI = ({
       case "InputURIValue":
         return <InputURIValue key={value.key} {...props} />
       case "InputLookupValue":
-        return <InputLookupValue key={value.key} {...props} />
+        return (
+          <InputLookupValue
+            key={value.key}
+            {...props}
+            onOpenLcsh={isLcsh ? handleOpenLcsh : undefined}
+            otherAuthoritiesSearch={
+              otherAuthoritiesSearch?.valueKey === value.key
+                ? otherAuthoritiesSearch
+                : undefined
+            }
+            onOtherAuthoritiesSearchShown={() =>
+              setOtherAuthoritiesSearch(null)
+            }
+          />
+        )
       case "InputListValue":
         return <InputListValue key={value.key} {...props} />
       default:
@@ -91,6 +145,16 @@ const InputLiteralOrURI = ({
         >
           + Add another {propertyTemplate.label}
         </button>
+      )}
+      {isLcsh && (
+        <LcshLookupModal
+          property={property}
+          propertyTemplate={propertyTemplate}
+          valueKey={lcshTarget.valueKey}
+          initialText={lcshTarget.initialText}
+          defaultLang={defaultLang}
+          onSearchOtherAuthorities={handleSearchOtherAuthorities}
+        />
       )}
     </React.Fragment>
   )

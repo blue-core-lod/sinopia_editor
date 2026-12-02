@@ -129,6 +129,13 @@ class Config {
       "https://id.loc.gov/authorities/subjects/suggest2/"
     )
   }
+
+  static get locNamesSuggestBaseUrl() {
+    return (
+      process.env.LOC_NAMES_SUGGEST_BASE_URL ||
+      "https://id.loc.gov/authorities/names/suggest2/"
+    )
+  }
 }
 
 export default Config
