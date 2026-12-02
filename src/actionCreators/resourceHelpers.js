@@ -1057,6 +1057,15 @@ const newValueCopy = (valueKey, property) => (dispatch, getState) => {
   newValue.propertyKey = property.key
   newValue.valueSubject = null
 
+  // A nested resource value needs its own copy of the nested resource, or the
+  // copy has values pointing at no subject (#283). Work-Instance links, which
+  // must not be copied (#156), are emptied by newPropertyCopy before here.
+  if (value.valueSubjectKey) {
+    return dispatch(newSubjectCopy(value.valueSubjectKey, newValue)).then(
+      () => newValue,
+    )
+  }
+
   return newValue
 }
 
