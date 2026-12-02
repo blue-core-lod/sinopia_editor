@@ -57,9 +57,10 @@ const ResourceList = (props) => {
     }
     const getNewResourceList = async () => {
       const listItems = []
+      // An authority with a type (its class in authorityConfig.json) offers
+      // templates of that class, e.g. the LOC Hubs lookup offers bf:Hub (#94).
       const authorities = propertyTemplate.authorities.filter(
-        (authority) =>
-          authority.uri.startsWith("urn:ld4p:sinopia") && authority.type,
+        (authority) => authority.type,
       )
       await Promise.all(
         authorities.map((authority) =>
