@@ -6,10 +6,14 @@ import { useSelector } from "react-redux"
 import { selectCurrentResourceKey } from "selectors/resources"
 import { selectUnusedRDF } from "selectors/modals"
 import _ from "lodash"
+import { unusedRDFId } from "./UnusedRDFDisplay"
 
 // Shows and hides the triples the template can't edit (UnusedRDFDisplay).
-const UnusedRDFToggle = ({ isOpen, onToggle }) => {
-  const resourceKey = useSelector((state) => selectCurrentResourceKey(state))
+const UnusedRDFToggle = ({ isOpen, onToggle, ...props }) => {
+  const currentResourceKey = useSelector((state) =>
+    selectCurrentResourceKey(state),
+  )
+  const resourceKey = props.resourceKey || currentResourceKey
   const unusedRDF = useSelector((state) => selectUnusedRDF(state, resourceKey))
 
   if (_.isEmpty(unusedRDF)) return null
@@ -19,7 +23,7 @@ const UnusedRDFToggle = ({ isOpen, onToggle }) => {
       type="button"
       className="btn btn-link unused-rdf-toggle"
       aria-expanded={isOpen}
-      aria-controls="unused-rdf"
+      aria-controls={unusedRDFId(resourceKey)}
       onClick={onToggle}
     >
       View triples not editable with this template
@@ -30,6 +34,8 @@ const UnusedRDFToggle = ({ isOpen, onToggle }) => {
 UnusedRDFToggle.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
+  // Defaults to the current resource
+  resourceKey: PropTypes.string,
 }
 
 export default UnusedRDFToggle

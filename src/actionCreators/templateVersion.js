@@ -3,8 +3,10 @@ import _ from "lodash"
 import { clearResource, setTemplateVersionCheck } from "actions/resources"
 import { showValidationErrors } from "actions/errors"
 import {
+  selectCurrentResourceKey,
   selectFullSubject,
   selectPickSubject,
+  selectSideBySidePairing,
   selectTemplateVersionCheck,
 } from "selectors/resources"
 import {
@@ -18,6 +20,7 @@ import { isBfWork, isBfInstance } from "utilities/Bibframe"
 import { resourceEditErrorKey } from "utilities/errorKeyFactory"
 import {
   dispatchResourceForEditor,
+  dispatchResourceSideBySide,
   loadResource,
   saveResource,
 } from "./resources"
@@ -109,17 +112,27 @@ export const republishWithLatestTemplate =
         return false
       }
 
+      // Read before the clear, which ends the pairing, so the rebuilt resource
+      // goes back into it.
+      const pairing = selectSideBySidePairing(getState(), resourceKey)
+      // An instance can be open on its own while still paired with its work.
+      // The clear moves the current resource elsewhere, so bring it back.
+      const wasCurrent = selectCurrentResourceKey(getState()) === resourceKey
       dispatch(clearResource(resourceKey))
       // No version check on this reload: it would hit the API before the save
       // below, come back is_latest: false, and could replace the success
       // message with the warning again.
+      const options = { checkTemplateVersion: false }
       dispatch(
-        dispatchResourceForEditor(
-          result,
-          uri,
-          { checkTemplateVersion: false },
-          keycloak,
-        ),
+        pairing
+          ? dispatchResourceSideBySide(
+              result,
+              uri,
+              pairing,
+              keycloak,
+              wasCurrent ? { ...options, makeCurrent: true } : options,
+            )
+          : dispatchResourceForEditor(result, uri, options, keycloak),
       )
 
       if (skipValidation) {

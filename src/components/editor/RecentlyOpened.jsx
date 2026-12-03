@@ -12,10 +12,11 @@ import {
   selectCurrentResourceKey,
   selectNormSubject,
   selectResourceKeys,
+  selectResourceUriMap,
 } from "selectors/resources"
 import { selectSubjectTemplateForSubject } from "selectors/templates"
 import { removeResourceHistory, removeTemplateHistory } from "actions/history"
-import { setCurrentResource } from "actions/resources"
+import { hideSideBySide, setCurrentResource } from "actions/resources"
 import { showModal } from "actions/modals"
 import useResource from "hooks/useResource"
 import useEditor from "hooks/useEditor"
@@ -85,13 +86,22 @@ const ResourceChip = ({ resource, kind }) => {
   const { handleEdit, isLoadingEdit } = useResource(errorKey, {
     resourceURI: resource.uri,
   })
+  const openKey = useSelector(
+    (state) => selectResourceUriMap(state)[resource.uri],
+  )
   const label = resource.label || resource.uri
+
+  // A work already open is shown alone, not beside its instance
+  const handleOpen = (event) => {
+    if (openKey) dispatch(hideSideBySide(openKey))
+    handleEdit(event)
+  }
 
   return (
     <Chip
       kind={kind}
       label={label}
-      onOpen={handleEdit}
+      onOpen={handleOpen}
       onRemove={() => dispatch(removeResourceHistory(resource.uri))}
       removeLabel={`Remove ${label} from recently opened`}
       isLoading={isLoadingEdit}
@@ -163,7 +173,12 @@ const OpenChip = ({ resourceKey }) => {
       <Chip
         kind={kindForSubjectTemplate(subjectTemplate)}
         label={label}
-        onOpen={() => dispatch(setCurrentResource(resourceKey))}
+        onOpen={() => {
+          // Shown alone: a work's instance is shown beside it again with its
+          // Work and Instance button
+          dispatch(hideSideBySide(resourceKey))
+          dispatch(setCurrentResource(resourceKey))
+        }}
         onRemove={handleRemove}
         removeLabel={`Close ${label}`}
       />

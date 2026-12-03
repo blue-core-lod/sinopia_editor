@@ -21,6 +21,16 @@ export const selectRelationships = (state, resourceKey) => {
   }
 }
 
+// A work's instances: those in its values, plus bf:hasInstance triples its
+// template can't edit (a Work template may have no hasInstance property),
+// recorded at load by loadRelationships
+export const selectInstanceUris = (state, resourceKey) =>
+  selectRelationships(state, resourceKey).bfInstanceRefs
+
+// An instance's works, likewise from bf:instanceOf
+export const selectWorkUris = (state, resourceKey) =>
+  selectRelationships(state, resourceKey).bfWorkRefs
+
 const emptyRelationships = {
   bfAdminMetadataRefs: [],
   bfItemRefs: [],

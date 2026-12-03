@@ -21,6 +21,16 @@ export const saveResourceFinished = (resourceKey) => ({
   },
 })
 
+export const showSideBySide = (workKey, instanceKey) => ({
+  type: "SHOW_SIDE_BY_SIDE",
+  payload: { workKey, instanceKey },
+})
+
+export const hideSideBySide = (workKey) => ({
+  type: "HIDE_SIDE_BY_SIDE",
+  payload: workKey,
+})
+
 export const setCurrentResource = (resourceKey) => ({
   type: "SET_CURRENT_EDIT_RESOURCE",
   payload: resourceKey,
@@ -192,9 +202,18 @@ export const setPendingResourceTemplateSelection = (
   asNewResource,
   errorKey,
   keycloak,
+  pairing = null,
 ) => ({
   type: "SET_PENDING_RESOURCE_TEMPLATE_SELECTION",
-  payload: { uri, dataset, response, asNewResource, errorKey, keycloak },
+  payload: {
+    uri,
+    dataset,
+    response,
+    asNewResource,
+    errorKey,
+    keycloak,
+    pairing,
+  },
 })
 
 export const clearPendingResourceTemplateSelection = () => ({

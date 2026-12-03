@@ -22,8 +22,8 @@ const ResourceHeading = ({ resource, id }) => {
     <h3 id={id} className="resource-heading">
       <KindBadge kind={kind} label={kindLabels[kind]} />
       <ResourceTitle resource={resource} />
-      <PreviewButton />
-      <CopyToNewButton />
+      <PreviewButton resourceKey={resource.key} />
+      <CopyToNewButton resourceKey={resource.key} />
     </h3>
   )
 }

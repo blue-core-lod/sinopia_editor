@@ -1,8 +1,10 @@
 // Copyright 2019 Stanford University see LICENSE for license
 
 import React from "react"
+import PropTypes from "prop-types"
 import { useDispatch } from "react-redux"
 import { showModal } from "actions/modals"
+import { previewModalName } from "../preview/EditorPreviewModal"
 
 // A page with a magnifying glass (Figma: BLUE-CORE, edit resource). Neither
 // icon set has one.
@@ -26,11 +28,11 @@ const PreviewIcon = () => (
   </svg>
 )
 
-const PreviewButton = () => {
+const PreviewButton = ({ resourceKey }) => {
   const dispatch = useDispatch()
 
   const handleClick = (event) => {
-    dispatch(showModal("RDFModal"))
+    dispatch(showModal(previewModalName(resourceKey)))
     event.preventDefault()
   }
 
@@ -45,6 +47,10 @@ const PreviewButton = () => {
       <PreviewIcon />
     </button>
   )
+}
+
+PreviewButton.propTypes = {
+  resourceKey: PropTypes.string.isRequired,
 }
 
 export default PreviewButton

@@ -22,6 +22,23 @@ const resourceFilenames = {
   "e1f2a3b4-5c6d-4e7f-8a9b-0c1d2e3f4a5b": "untagged_inputs.json",
   "f2a3b4c5-6d7e-4f8a-9b0c-1d2e3f4a5b6c": "untagged_suppress_language.json",
   "a3b4c5d6-7e8f-4a9b-8c0d-2e3f4a5b6c7d": "untagged_typed_literal.json",
+  // A work with a secondary and a primary instance, shown side by side
+  "0a1b2c3d-1111-4aaa-8bbb-000000000001": "side_by_side_work.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000002":
+    "side_by_side_secondary_instance.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000003": "side_by_side_instance.json",
+  // A work whose only instance names no template
+  "0a1b2c3d-1111-4aaa-8bbb-000000000004": "side_by_side_untemplated_work.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000005":
+    "side_by_side_untemplated_instance.json",
+  // An instance whose work names no template
+  "0a1b2c3d-1111-4aaa-8bbb-000000000006":
+    "side_by_side_instance_of_untemplated_work.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000007":
+    "side_by_side_untemplated_instance_work.json",
+  // A second work and instance, to open two side by side pairs
+  "0a1b2c3d-1111-4aaa-8bbb-000000000008": "side_by_side_second_work.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000009": "side_by_side_second_instance.json",
 }
 
 const templateFilenames = {

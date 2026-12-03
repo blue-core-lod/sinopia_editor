@@ -6,7 +6,7 @@ import * as sinopiaApi from "sinopiaApi"
 import configureMockStore from "redux-mock-store"
 import { thunk } from "redux-thunk"
 import { createState } from "stateUtils"
-import { datasetFromJsonld } from "utilities/Utilities"
+import { datasetFromJsonld, datasetFromN3 } from "utilities/Utilities"
 import instanceWithRefs from "../__resource_fixtures__/instance_with_refs.json"
 
 jest.mock("KeycloakContext", () => ({
@@ -19,18 +19,44 @@ const uri =
   "http://localhost:3000/resource/a5c5f4c0-e7cd-4ca5-a20f-2a37fe1080d5"
 
 describe("loadRelationships()", () => {
-  it("is a no-op — refs are tracked on the subject via updateBibframeRefs", async () => {
-    const store = mockStore(createState())
+  const BF = "http://id.loc.gov/ontologies/bibframe/"
+  const workUri = "http://localhost:3000/works/w1"
+  const instanceUri = (id) => `http://localhost:3000/instances/${id}`
 
-    const result = await store.dispatch(
-      loadRelationships(
-        "7d7d-40ac-b38e",
-        "http://localhost:3000/resource/c7db5404-7d7d-40ac-b38e-c821d2c3ae3f",
-        "testerrorkey",
-      ),
+  it("records the Blue Core refs of the resource's own unused triples", async () => {
+    const store = mockStore(createState())
+    const unusedDataset = await datasetFromN3(
+      [
+        `<${workUri}> <${BF}hasInstance> <${instanceUri("i1")}> .`,
+        `<${workUri}> <${BF}hasInstance> <${instanceUri("i2")}> .`,
+        // Another subject's, and one outside Blue Core
+        `<http://localhost:3000/works/other> <${BF}hasInstance> <${instanceUri("i3")}> .`,
+        `<${workUri}> <${BF}hasInstance> <http://id.loc.gov/instances/i4> .`,
+      ].join("\n"),
     )
 
-    expect(result).toBe(true)
+    store.dispatch(loadRelationships("w1", workUri, unusedDataset))
+
+    expect(store.getActions()).toHaveAction("SET_RELATIONSHIPS", {
+      resourceKey: "w1",
+      relationships: {
+        bfAdminMetadataRefs: [],
+        bfItemRefs: [],
+        bfInstanceRefs: [instanceUri("i1"), instanceUri("i2")],
+        bfWorkRefs: [],
+      },
+    })
+  })
+
+  it("records nothing without unused triples or a uri", async () => {
+    const store = mockStore(createState())
+    const unusedDataset = await datasetFromN3(
+      `<${workUri}> <${BF}hasInstance> <${instanceUri("i1")}> .`,
+    )
+
+    store.dispatch(loadRelationships("w1", workUri, null))
+    store.dispatch(loadRelationships("w1", null, unusedDataset))
+
     expect(store.getActions()).toHaveLength(0)
   })
 })

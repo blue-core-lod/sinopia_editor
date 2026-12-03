@@ -6,14 +6,16 @@ import PanelProperty from "./PanelProperty"
 import LeftNav from "../leftNav/LeftNav"
 import ResourceClass from "./ResourceClass"
 
-// Top-level resource
-const PanelResource = ({ resource, readOnly = false }) => {
-  const resourceDivClass = readOnly ? "col-md-12" : "col-md-7 col-lg-8 col-xl-9"
+// Top-level resource. showNav is false when the left navigation is collapsed
+// (beside another resource).
+const PanelResource = ({ resource, readOnly = false, showNav = true }) => {
+  const hasNav = !readOnly && showNav
+  const resourceDivClass = hasNav ? "col-md-7 col-lg-8 col-xl-9" : "col-md-12"
   const isTemplate = resource.subjectTemplateKey === "sinopia:template:resource"
 
   return (
     <div className="row">
-      {!readOnly && <LeftNav resource={resource} />}
+      {hasNav && <LeftNav resource={resource} />}
       <div className={resourceDivClass}>
         <form>
           <div className="row">
@@ -40,6 +42,7 @@ const PanelResource = ({ resource, readOnly = false }) => {
 PanelResource.propTypes = {
   resource: PropTypes.object.isRequired,
   readOnly: PropTypes.bool,
+  showNav: PropTypes.bool,
 }
 
 export default PanelResource

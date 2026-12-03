@@ -31,6 +31,8 @@ import {
   setPropertyPropertyURI,
   setResourceChanged,
   setTemplateVersionCheck,
+  showSideBySide,
+  hideSideBySide,
 } from "reducers/resources"
 
 import { createState } from "stateUtils"
@@ -69,11 +71,13 @@ const reducer = createReducer(reducers)
 
 const editorReducers = {
   CLEAR_RESOURCE: clearResourceFromEditor,
+  HIDE_SIDE_BY_SIDE: hideSideBySide,
   SAVE_RESOURCE_FINISHED: saveResourceFinishedEditor,
   SET_CURRENT_EDIT_RESOURCE: setCurrentEditResource,
   SET_CURRENT_PREVIEW_RESOURCE: setCurrentPreviewResource,
   SET_TEMPLATE_VERSION_CHECK: setTemplateVersionCheck,
   SET_UNUSED_RDF: setUnusedRDF,
+  SHOW_SIDE_BY_SIDE: showSideBySide,
 }
 
 const editorReducer = createReducer(editorReducers)
@@ -1994,5 +1998,79 @@ describe("setResourceChanged()", () => {
     const newState = reducer(oldState.entities, action)
 
     expect(newState.subjects.t9zVwg2zO.changed).toBe(true)
+  })
+})
+
+describe("showSideBySide()", () => {
+  it("pairs the instance with the work and opens it, leaving the work current", () => {
+    const oldState = createState()
+    oldState.editor.resources = ["work1"]
+    oldState.editor.currentResource = "work1"
+
+    const newState = editorReducer(oldState.editor, {
+      type: "SHOW_SIDE_BY_SIDE",
+      payload: { workKey: "work1", instanceKey: "instance1" },
+    })
+
+    expect(newState.sideBySide).toStrictEqual({ work1: "instance1" })
+    expect(newState.resources).toStrictEqual(["work1", "instance1"])
+    expect(newState.currentResource).toBe("work1")
+  })
+
+  it("does not open an instance that is already open a second time", () => {
+    const oldState = createState()
+    oldState.editor.resources = ["work1", "instance1"]
+
+    const newState = editorReducer(oldState.editor, {
+      type: "SHOW_SIDE_BY_SIDE",
+      payload: { workKey: "work1", instanceKey: "instance1" },
+    })
+
+    expect(newState.resources).toStrictEqual(["work1", "instance1"])
+  })
+})
+
+describe("hideSideBySide()", () => {
+  it("unpairs the work, leaving the instance open", () => {
+    const oldState = createState()
+    oldState.editor.resources = ["work1", "instance1"]
+    oldState.editor.sideBySide = { work1: "instance1", work2: "instance2" }
+
+    const newState = editorReducer(oldState.editor, {
+      type: "HIDE_SIDE_BY_SIDE",
+      payload: "work1",
+    })
+
+    expect(newState.sideBySide).toStrictEqual({ work2: "instance2" })
+    expect(newState.resources).toStrictEqual(["work1", "instance1"])
+  })
+})
+
+describe("clearResourceFromEditor() with side by side resources", () => {
+  const sideBySideState = () => {
+    const state = createState()
+    state.editor.resources = ["work1", "instance1"]
+    state.editor.currentResource = "work1"
+    state.editor.sideBySide = { work1: "instance1" }
+    return state
+  }
+
+  it("unpairs when the work is closed", () => {
+    const newState = editorReducer(sideBySideState().editor, {
+      type: "CLEAR_RESOURCE",
+      payload: "work1",
+    })
+
+    expect(newState.sideBySide).toStrictEqual({})
+  })
+
+  it("unpairs when the instance is closed", () => {
+    const newState = editorReducer(sideBySideState().editor, {
+      type: "CLEAR_RESOURCE",
+      payload: "instance1",
+    })
+
+    expect(newState.sideBySide).toStrictEqual({})
+    expect(newState.currentResource).toBe("work1")
   })
 })

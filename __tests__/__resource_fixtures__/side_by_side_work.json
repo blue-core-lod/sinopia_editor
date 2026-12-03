@@ -1,0 +1,16 @@
+[
+  {
+    "@id": "http://localhost:3000/works/0a1b2c3d-1111-4aaa-8bbb-000000000001",
+    "http://sinopia.io/vocabulary/hasResourceTemplate": [
+      { "@value": "resourceTemplate:bf2:Work" }
+    ],
+    "@type": ["http://id.loc.gov/ontologies/bibframe/Work"],
+    "http://www.w3.org/2000/01/rdf-schema#label": [
+      { "@value": "Paired Work", "@language": "en" }
+    ],
+    "http://id.loc.gov/ontologies/bibframe/hasInstance": [
+      { "@id": "http://localhost:3000/instances/0a1b2c3d-1111-4aaa-8bbb-000000000002" },
+      { "@id": "http://localhost:3000/instances/0a1b2c3d-1111-4aaa-8bbb-000000000003" }
+    ]
+  }
+]
