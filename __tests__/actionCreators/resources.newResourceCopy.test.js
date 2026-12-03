@@ -1,4 +1,7 @@
-import { newResourceCopy } from "actionCreators/resources"
+import {
+  newResourceCopy,
+  newResourceFromDataset,
+} from "actionCreators/resources"
 import mockConsole from "jest-mock-console"
 import Config from "Config"
 import configureMockStore from "redux-mock-store"
@@ -7,6 +10,10 @@ import { createState } from "stateUtils"
 import { nanoid } from "nanoid"
 import expectedAction from "../__action_fixtures__/newResourceCopy-ADD_SUBJECT"
 import { safeAction } from "actionUtils"
+import { createStore } from "testUtils"
+import { selectCurrentResourceKey } from "selectors/resources"
+import { datasetFromJsonld } from "utilities/Utilities"
+import noteTemplate from "../__template_fixtures__/Note.json"
 
 jest.mock("KeycloakContext", () => ({
   useKeycloak: jest.fn().mockReturnValue({}),
@@ -85,7 +92,7 @@ describe("newResourceCopy", () => {
       createState({ hasResourceWithNestedResource: true }),
     )
 
-    it("does not copy the nested valueSubject", async () => {
+    it("copies the nested valueSubject and its literal", async () => {
       await store.dispatch(newResourceCopy("ljAblGiBW"))
 
       const actions = store.getActions()
@@ -101,9 +108,61 @@ describe("newResourceCopy", () => {
       const property = copiedResource.properties[0]
       expect(property.values).toHaveLength(1)
 
-      // The value should NOT have a copied valueSubject
-      const value = property.values[0]
-      expect(value.valueSubject).toBeNull()
+      // The value carries a copy of its nested resource, which the editor's
+      // NestedResource needs to render (#283)
+      const valueSubject = property.values[0].valueSubject
+      expect(valueSubject.uri).toBeNull()
+      expect(valueSubject.subjectTemplate.key).toEqual(
+        "resourceTemplate:testing:uber2",
+      )
+      expect(valueSubject.properties[0].values[0].literal).toEqual("foo")
     })
+  })
+})
+
+// Regression test for https://github.com/blue-core-lod/sinopia_editor/issues/283
+// Copying a template in the editor crashed: every property template is a
+// nested resource, and the copy's values pointed at no subject.
+describe("copying a template in the editor", () => {
+  it("gives every nested value of the copy its own subject", async () => {
+    let idCounter = 0
+    nanoid.mockImplementation(() => `id${idCounter++}`)
+    const store = createStore()
+    const dataset = await datasetFromJsonld(noteTemplate)
+    await store.dispatch(
+      newResourceFromDataset(
+        dataset,
+        "http://localhost:3000/resource/resourceTemplate:bf2:Note",
+        null,
+        "testerror",
+      ),
+    )
+    const originalKey = selectCurrentResourceKey(store.getState())
+
+    await store.dispatch(newResourceCopy(originalKey))
+
+    const { entities } = store.getState()
+    const copyKey = selectCurrentResourceKey(store.getState())
+    expect(copyKey).not.toEqual(originalKey)
+
+    const nestedValuesOf = (resourceKey) =>
+      Object.values(entities.values).filter(
+        (value) =>
+          value.rootSubjectKey === resourceKey && value.valueSubjectKey,
+      )
+    const copyNestedValues = nestedValuesOf(copyKey)
+    expect(copyNestedValues).toHaveLength(nestedValuesOf(originalKey).length)
+    expect(copyNestedValues.length).toBeGreaterThan(0)
+    copyNestedValues.forEach((value) => {
+      const valueSubject = entities.subjects[value.valueSubjectKey]
+      expect(valueSubject).toBeDefined()
+      expect(valueSubject.rootSubjectKey).toEqual(copyKey)
+    })
+
+    // The property template's label is copied with it
+    const copiedLiterals = Object.values(entities.values)
+      .filter((value) => value.rootSubjectKey === copyKey)
+      .map((value) => value.literal)
+    expect(copiedLiterals).toContain("Note")
   })
 })
