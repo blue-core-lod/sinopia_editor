@@ -28,8 +28,6 @@ const InputLookupValue = ({
   displayValidations,
   shouldFocus,
   onOpenLcsh,
-  otherAuthoritiesSearch,
-  onOtherAuthoritiesSearchShown,
 }) => {
   const dispatch = useDispatch()
   const inputRef = useRef(null)
@@ -40,8 +38,6 @@ const InputLookupValue = ({
   const [showLookup, setShowLookup] = useState(false)
   // currentContent is what appears in the input. Query is sent to Lookup.
   const [query, setQuery] = useState("")
-  // Authorities for the inline Lookup; undefined means the template's
-  const [lookupAuthorities, setLookupAuthorities] = useState(undefined)
   const [showScriptShifter, setShowScriptShifter] = useState(false)
   const [scriptShifterError, setScriptShifterError] = useState(null)
   const id = `inputlookup-${value.key}`
@@ -66,16 +62,6 @@ const InputLookupValue = ({
       setFocusHasBeenSet(true)
     }
   }, [focusHasBeenSet, shouldFocus, value.literal])
-
-  // "Search other authorities" in the LCSH modal shows the inline Lookup
-  useEffect(() => {
-    if (!otherAuthoritiesSearch) return
-    setLookupAuthorities(otherAuthoritiesSearch.authorityConfigs)
-    setQuery(otherAuthoritiesSearch.text)
-    setShowLookup(true)
-    // So that a remount can't reopen it
-    if (onOtherAuthoritiesSearchShown) onOtherAuthoritiesSearchShown()
-  }, [otherAuthoritiesSearch, onOtherAuthoritiesSearchShown])
 
   const handleDiacriticsClick = (event) => {
     setShowScriptShifter(false)
@@ -283,7 +269,6 @@ const InputLookupValue = ({
           handleUpdateLiteral={handleUpdateLiteral}
           handleUpdateURI={handleUpdateURI}
           query={query}
-          authorityConfigs={lookupAuthorities}
         />
       </div>
     </React.Fragment>
@@ -297,10 +282,6 @@ InputLookupValue.propTypes = {
   shouldFocus: PropTypes.bool.isRequired,
   // When set, Enter and the search button open the LCSH modal instead
   onOpenLcsh: PropTypes.func,
-  // { text, authorityConfigs }; a new object shows the inline Lookup
-  otherAuthoritiesSearch: PropTypes.object,
-  // Called once otherAuthoritiesSearch has been applied
-  onOtherAuthoritiesSearchShown: PropTypes.func,
 }
 
 export default InputLookupValue

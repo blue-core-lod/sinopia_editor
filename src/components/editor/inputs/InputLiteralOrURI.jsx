@@ -10,7 +10,7 @@ import LcshLookupModal, {
 } from "components/editor/inputs/lcsh/LcshLookupModal"
 import { addValue as addValueAction } from "actions/resources"
 import { showModal } from "actions/modals"
-import { isLcshLookup, otherAuthorities } from "utilities/lcshLookup"
+import { isLcshLookup } from "utilities/lcshLookup"
 import {
   newBlankLiteralValue,
   newBlankUriValue,
@@ -38,34 +38,10 @@ const InputLiteralOrURI = ({
     valueKey: null,
     initialText: "",
   })
-  const [otherAuthoritiesSearch, setOtherAuthoritiesSearch] = useState(null)
 
   const handleOpenLcsh = (valueKey, initialText) => {
     setLcshTarget({ valueKey, initialText })
     dispatch(showModal(lcshModalName(property.key)))
-  }
-
-  // The modal has already closed itself. After a Save the target value is no
-  // longer a lookup, so search in a new blank value instead.
-  const handleSearchOtherAuthorities = (text) => {
-    let valueKey = lcshTarget.valueKey
-    const isLookup = fullProperty.values.some(
-      (value) =>
-        value.key === valueKey && value.component === "InputLookupValue",
-    )
-    if (!isLookup) {
-      const newValue = newBlankLookupValue(
-        property,
-        propertyTemplate.defaultUri,
-      )
-      dispatch(addValueAction(newValue))
-      valueKey = newValue.key
-    }
-    setOtherAuthoritiesSearch({
-      valueKey,
-      text: text || lcshTarget.initialText,
-      authorityConfigs: otherAuthorities(propertyTemplate.authorities),
-    })
   }
 
   const inputValues = fullProperty.values.map((value) => {
@@ -84,14 +60,6 @@ const InputLiteralOrURI = ({
             key={value.key}
             {...props}
             onOpenLcsh={isLcsh ? handleOpenLcsh : undefined}
-            otherAuthoritiesSearch={
-              otherAuthoritiesSearch?.valueKey === value.key
-                ? otherAuthoritiesSearch
-                : undefined
-            }
-            onOtherAuthoritiesSearchShown={() =>
-              setOtherAuthoritiesSearch(null)
-            }
           />
         )
       case "InputListValue":
@@ -153,7 +121,6 @@ const InputLiteralOrURI = ({
           valueKey={lcshTarget.valueKey}
           initialText={lcshTarget.initialText}
           defaultLang={defaultLang}
-          onSearchOtherAuthorities={handleSearchOtherAuthorities}
         />
       )}
     </React.Fragment>

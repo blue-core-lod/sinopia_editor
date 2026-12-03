@@ -12,7 +12,6 @@ import LcshResults, {
 import LcshDetailsPanel from "components/editor/inputs/lcsh/LcshDetailsPanel"
 import useLcshTypeahead from "hooks/useLcshTypeahead"
 import { headingText, selectionFor } from "utilities/lcshSelection"
-import { otherAuthorities } from "utilities/lcshLookup"
 import { newBlankLookupValue } from "utilities/valueFactory"
 import { addValue, updateLiteralValue, updateURIValue } from "actions/resources"
 import { hideModal } from "actions/modals"
@@ -32,7 +31,6 @@ const LcshLookupModalContent = ({
   valueKey,
   initialText,
   defaultLang,
-  onSearchOtherAuthorities,
 }) => {
   const dispatch = useDispatch()
   const modalName = lcshModalName(property.key)
@@ -47,21 +45,26 @@ const LcshLookupModalContent = ({
   const [nameFilter, setNameFilter] = useState("all")
   const [chosen, setChosen] = useState(null)
   const [highlightedKey, setHighlightedKey] = useState(undefined)
+  // The chips and text that produced the results, kept while a picked row is
+  // reviewed, so clicking another row replaces the pick instead of searching
+  // again. Cleared once the user types or removes a chip.
+  const [searchFrom, setSearchFrom] = useState(null)
 
-  const chipLabels = chips.map((chip) => chip.label)
+  const searchChips = searchFrom ? searchFrom.chips : chips
+  const searchTyped = searchFrom ? searchFrom.typed : typed
+  const searchChipLabels = searchChips.map((chip) => chip.label)
   const { groups, isLoading } = useLcshTypeahead({
     tab,
-    typed,
-    chips: chipLabels,
+    typed: searchTyped,
+    chips: searchChipLabels,
     nameFilter,
   })
 
-  const literalText = headingText(chipLabels, typed)
+  const literalText = headingText(searchChipLabels, searchTyped)
   const rows = resultRows(tab, groups, literalText)
   const hits = rows.filter((row) => row.kind !== "literal")
   const selection = selectionFor({ chips, typed, hits, chosen })
   const highlighted = rows.find((row) => rowKey(row) === highlightedKey)
-  const others = otherAuthorities(propertyTemplate.authorities)
 
   const focusInput = () => inputRef.current?.focus()
 
@@ -70,16 +73,32 @@ const LcshLookupModalContent = ({
     setTyped("")
     setChosen(null)
     setHighlightedKey(undefined)
+    setSearchFrom(null)
+  }
+
+  // Puts back the chips and text of the search, dropping the picked row
+  const restoreSearch = () => {
+    if (!searchFrom) return
+    setChips(searchFrom.chips)
+    setTyped(searchFrom.typed)
+    setSearchFrom(null)
   }
 
   const handleTypedChange = (text) => {
     setTyped(text)
     setChosen(null)
+    setSearchFrom(null)
   }
 
   const handleRemoveChip = (index) => {
-    setChips(chips.filter((_chip, i) => i !== index))
     setChosen(null)
+    // Removing the picked row's chip goes back to the search that found it
+    if (searchFrom && index >= searchFrom.chips.length) {
+      restoreSearch()
+      return
+    }
+    setChips(chips.filter((_chip, i) => i !== index))
+    setSearchFrom(null)
   }
 
   const handleTabChange = (key) => {
@@ -92,17 +111,25 @@ const LcshLookupModalContent = ({
   const choose = (row) => {
     setHighlightedKey(rowKey(row))
     if (row.kind === "literal") {
+      restoreSearch()
       setChosen({ kind: "literal" })
-    } else if (row.kind === "complex") {
-      setChips(row.label.split("--").map((label) => ({ label })))
-      setTyped("")
-      setChosen(row)
     } else if (row.kind === "hub") {
       setChosen(row)
     } else {
-      setChips([...chips, { label: row.label, uri: row.uri, kind: row.kind }])
+      // Keep searching from what produced these results, so another row can
+      // replace this pick
+      setSearchFrom({ chips: searchChips, typed: searchTyped })
       setTyped("")
-      setChosen(null)
+      if (row.kind === "complex") {
+        setChips(row.label.split("--").map((label) => ({ label })))
+        setChosen(row)
+      } else {
+        setChips([
+          ...searchChips,
+          { label: row.label, uri: row.uri, kind: row.kind },
+        ])
+        setChosen(null)
+      }
     }
     focusInput()
   }
@@ -164,11 +191,6 @@ const LcshLookupModalContent = ({
 
   const handleCancel = () => dispatch(hideModal())
 
-  const handleSearchOtherAuthorities = () => {
-    dispatch(hideModal())
-    onSearchOtherAuthorities(literalText)
-  }
-
   const header = (
     <div className="lcsh-tabs">
       <span className="lcsh-tabs-label" id={`${modalName}-tabs`}>
@@ -228,15 +250,6 @@ const LcshLookupModalContent = ({
         >
           Save and close window
         </button>
-        {others.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-link lcsh-other-authorities"
-            onClick={handleSearchOtherAuthorities}
-          >
-            Search other authorities
-          </button>
-        )}
       </div>
       <div className="lcsh-modal-body">
         <LcshResults
@@ -266,6 +279,7 @@ const LcshLookupModalContent = ({
       header={header}
       body={body}
       size="lg"
+      className="lcsh-modal"
       ariaLabel="Search LCSH"
       initialInputRef={inputRef}
     />
@@ -278,7 +292,6 @@ LcshLookupModalContent.propTypes = {
   valueKey: PropTypes.string,
   initialText: PropTypes.string,
   defaultLang: PropTypes.string,
-  onSearchOtherAuthorities: PropTypes.func.isRequired,
 }
 
 // Mounts the content only while shown, so each opening starts fresh from

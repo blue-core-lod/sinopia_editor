@@ -122,36 +122,12 @@ describe("editing an LCSH lookup", () => {
       "form-control",
     )
   })
-
-  it("searches other authorities inline", async () => {
-    await openModal()
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Search other authorities" }),
-    )
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Search LCSH" }),
-      ).not.toBeInTheDocument(),
-    )
-
-    // Inline lookup for the typed text, with only GeoNames
-    screen.getByTestId("Children lookup")
-    await screen.findByText("Los Angeles")
-    expect(lookup.getLookupResult).toHaveBeenCalledTimes(1)
-    expect(lookup.getLookupResult).toHaveBeenCalledWith(
-      "Children",
-      expect.objectContaining({ uri: "urn:ld4p:qa:geonames_direct" }),
-      0,
-    )
-  })
 })
 
 describe("editing an LCSH lookup after saving a heading", () => {
   const history = createHistory(["/editor/resourceTemplate:testing:lcshLookup"])
 
-  it("opens from the search button and searches other authorities in a new value", async () => {
+  it("opens from the search button and stays open after a save", async () => {
     renderApp(null, history)
 
     await screen.findByText("Testing LCSH lookup", {
@@ -176,27 +152,9 @@ describe("editing an LCSH lookup after saving a heading", () => {
     expect(
       screen.getByRole("dialog", { name: "Search LCSH" }),
     ).toBeInTheDocument()
-
-    // Nothing typed after the save, so the inline lookup uses the opening text
-    fireEvent.click(
-      screen.getByRole("button", { name: "Search other authorities" }),
-    )
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Search LCSH" }),
-      ).not.toBeInTheDocument(),
-    )
-
-    // The saved heading is kept and a new value shows the inline lookup
     expect(screen.getByTestId(`Link to ${headingUri}`)).toBeInTheDocument()
-    screen.getByTestId("Children lookup")
-    await screen.findByText("Los Angeles")
-    expect(lookup.getLookupResult).toHaveBeenCalledTimes(1)
-    expect(lookup.getLookupResult).toHaveBeenCalledWith(
-      "Children",
-      expect.objectContaining({ uri: "urn:ld4p:qa:geonames_direct" }),
-      0,
-    )
+    // The inline lookup never searches the field's other authorities
+    expect(lookup.getLookupResult).not.toHaveBeenCalled()
   })
 })
 

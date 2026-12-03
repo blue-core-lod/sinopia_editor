@@ -1,12 +1,5 @@
-import {
-  isLcshAuthority,
-  isLcshLookup,
-  otherAuthorities,
-} from "utilities/lcshLookup"
+import { isLcshAuthority, isLcshLookup } from "utilities/lcshLookup"
 
-const subjects = { uri: "urn:ld4p:qa:loc:subjects" }
-const geonames = { uri: "urn:ld4p:qa:geonames_direct" }
-const hubs = { uri: "urn:ld4p:qa:loc:hubs" }
 const names = { uri: "urn:ld4p:qa:loc:names" }
 
 describe("isLcshAuthority()", () => {
@@ -43,14 +36,5 @@ describe("isLcshLookup()", () => {
 
   it("is false for no authorities", () => {
     expect(isLcshLookup([])).toBe(false)
-  })
-})
-
-describe("otherAuthorities()", () => {
-  it("drops LCSH and Hubs authorities", () => {
-    expect(otherAuthorities([subjects, geonames, hubs, names])).toEqual([
-      geonames,
-      names,
-    ])
   })
 })

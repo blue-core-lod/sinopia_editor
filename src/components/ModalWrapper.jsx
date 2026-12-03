@@ -16,6 +16,7 @@ const ModalWrapper = ({
   size = "md",
   ariaLabel,
   handleClose = null,
+  className = null,
   ...props
 }) => {
   const dispatch = useDispatch()
@@ -30,6 +31,7 @@ const ModalWrapper = ({
 
   const wrapperClasses = ["modal-wrapper"]
   if (size === "lg") wrapperClasses.push("modal-wrapper-lg")
+  if (className) wrapperClasses.push(className)
 
   const dismiss = handleClose || close
 
@@ -95,6 +97,7 @@ ModalWrapper.propTypes = {
   size: PropTypes.oneOf(["md", "lg"]),
   ariaLabel: PropTypes.string.isRequired,
   handleClose: PropTypes.func,
+  className: PropTypes.string,
 }
 
 export default ModalWrapper

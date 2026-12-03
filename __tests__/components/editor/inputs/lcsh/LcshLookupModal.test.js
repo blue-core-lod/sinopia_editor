@@ -77,7 +77,6 @@ describe("<LcshLookupModal />", () => {
     const property = state.entities.properties[propertyKey]
     const store = createStore(state)
     const dispatch = jest.spyOn(store, "dispatch")
-    const onSearchOtherAuthorities = jest.fn()
     renderComponent(
       <LcshLookupModal
         property={property}
@@ -85,14 +84,13 @@ describe("<LcshLookupModal />", () => {
         valueKey={valueKey}
         initialText={initialText}
         defaultLang="eng"
-        onSearchOtherAuthorities={onSearchOtherAuthorities}
       />,
       store,
     )
     const actions = () => dispatch.mock.calls.map(([action]) => action)
     const actionsOf = (type) =>
       actions().filter((action) => action.type === type)
-    return { store, actions, actionsOf, onSearchOtherAuthorities }
+    return { store, actions, actionsOf }
   }
 
   const input = () => screen.getByRole("combobox", { name: "Search LCSH" })
@@ -230,6 +228,100 @@ describe("<LcshLookupModal />", () => {
     expect(actionsOf("UPDATE_VALUE")[0].payload.uri).toEqual(
       "http://id.loc.gov/authorities/subjects/Linguistics--Awards",
     )
+  })
+
+  describe("clicking through results", () => {
+    // "Lit" finds two simple headings and one complex heading
+    beforeEach(() => {
+      searchLcshNaf.mockImplementation((params) =>
+        params.typed === "Lit"
+          ? Promise.resolve({
+              simple: {
+                hits: [hitFor("Literature"), hitFor("Literary style")],
+              },
+              lcnaf: { hits: [] },
+              complex: { hits: [hitFor("Literature--History", "complex")] },
+            })
+          : lcshResults(params),
+      )
+    })
+
+    it("keeps the results after choosing a heading", async () => {
+      setup()
+      await type("Lit")
+      choose("Literature (Auth Hd)")
+      await advance()
+      screen.getByRole("button", { name: "Remove Literature" })
+      expect(input()).toHaveValue("")
+      // No new search from the chip; the other results are still there
+      expect(searchLcshNaf).toHaveBeenCalledTimes(1)
+      expect(option("Literary style")).toBeDefined()
+      expect(option("Literature--History")).toBeDefined()
+    })
+
+    it("replaces the chosen heading with the next one clicked", async () => {
+      const { actionsOf } = setup()
+      await type("Lit")
+      choose("Literature (Auth Hd)")
+      await advance()
+      choose("Literary style (Auth Hd)")
+      await advance()
+      expect(screen.getAllByRole("button", { name: /Remove/ })).toHaveLength(1)
+      screen.getByRole("button", { name: "Remove Literary style" })
+
+      // A Complex heading replaces it too, and a simple one replaces that
+      choose("Literature--History")
+      await advance()
+      choose("Literature (Auth Hd)")
+      await advance()
+      expect(screen.getAllByRole("button", { name: /Remove/ })).toHaveLength(1)
+      expect(searchLcshNaf).toHaveBeenCalledTimes(1)
+
+      fireEvent.click(saveButton())
+      expect(actionsOf("UPDATE_VALUE")[0].payload.uri).toEqual(
+        "http://id.loc.gov/authorities/subjects/Literature",
+      )
+    })
+
+    it("keeps earlier chips when replacing a heading", async () => {
+      setup()
+      await addChip("Linguistics")
+      await type("Lit")
+      choose("Literature (Auth Hd)")
+      await advance()
+      choose("Literary style (Auth Hd)")
+      await advance()
+      screen.getByRole("button", { name: "Remove Linguistics" })
+      screen.getByRole("button", { name: "Remove Literary style" })
+      expect(screen.getAllByRole("button", { name: /Remove/ })).toHaveLength(2)
+    })
+
+    it("searches from the chosen heading once the user types", async () => {
+      setup()
+      await type("Lit")
+      choose("Literature (Auth Hd)")
+      await advance()
+      await type("Hist")
+      expect(searchLcshNaf).toHaveBeenLastCalledWith({
+        typed: "Hist",
+        chips: ["Literature"],
+        nameFilter: "all",
+      })
+    })
+
+    it("puts the search text back when the chosen heading is removed", async () => {
+      setup()
+      await type("Lit")
+      choose("Literature (Auth Hd)")
+      await advance()
+      fireEvent.click(screen.getByRole("button", { name: "Remove Literature" }))
+      await advance()
+      expect(input()).toHaveValue("Lit")
+      expect(screen.queryAllByRole("button", { name: /Remove/ })).toHaveLength(
+        0,
+      )
+      expect(saveButton()).toBeDisabled()
+    })
   })
 
   it("saves a chosen Hub from the Hubs tab", async () => {
@@ -398,26 +490,11 @@ describe("<LcshLookupModal />", () => {
     consoleError.mockRestore()
   })
 
-  it("does not show Search other authorities for an LCSH-only field", () => {
-    setup()
+  it("does not show Search other authorities, even for mixed fields", () => {
+    setup({ authorities: [lcsh, other] })
     expect(
       screen.queryByRole("button", { name: "Search other authorities" }),
     ).not.toBeInTheDocument()
-  })
-
-  it("shows Search other authorities only for mixed fields", async () => {
-    const { store, onSearchOtherAuthorities } = setup({
-      authorities: [lcsh, other],
-    })
-    await addChip("Linguistics")
-    fireEvent.change(input(), { target: { value: "Research " } })
-    fireEvent.click(
-      screen.getByRole("button", { name: "Search other authorities" }),
-    )
-    expect(onSearchOtherAuthorities).toHaveBeenCalledWith(
-      "Linguistics--Research",
-    )
-    expect(store.getState().editor.currentModal).toEqual([])
   })
 
   it("moves the highlight with the arrow keys and chooses with Enter", async () => {
