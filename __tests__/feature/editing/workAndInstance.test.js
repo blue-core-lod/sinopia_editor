@@ -4,6 +4,7 @@ import { featureSetup, resourceHeaderSelector } from "featureUtils"
 import * as sinopiaSearch from "sinopiaSearch"
 import { addSuccess } from "actions/errors"
 import { resourceEditErrorKey } from "utilities/errorKeyFactory"
+import { loadResourceForEditor } from "actionCreators/resources"
 
 jest.mock("KeycloakContext", () => ({
   useKeycloak: jest.fn().mockReturnValue({}),
@@ -244,5 +245,91 @@ describe("showing an instance beside its work", () => {
     })
 
     await screen.findByText("Exported the instance")
+  }, 15000)
+})
+
+describe("opening a side by side resource from recently opened", () => {
+  const recentlyOpened = () =>
+    screen.getByRole("region", { name: "Recently opened:" })
+  const openTab = (label) =>
+    fireEvent.click(within(recentlyOpened()).getByTitle(label))
+
+  // Two works, each beside its instance; the second is the current resource
+  const showTwoSideBySide = async (store) => {
+    renderApp(store, createHistory([workPath]))
+    await screen.findByRole("group", { name: "Work view" })
+    fireEvent.click(screen.getByRole("button", { name: "Work and Instance" }))
+    await screen.findByRole("region", { name: "Primary Instance" })
+
+    await act(() =>
+      store.dispatch(
+        loadResourceForEditor(
+          "http://localhost:3000/works/0a1b2c3d-1111-4aaa-8bbb-000000000008",
+          "testerrorkey",
+          {},
+          {},
+        ),
+      ),
+    )
+    await screen.findByRole("group", { name: "Work view" })
+    fireEvent.click(screen.getByRole("button", { name: "Work and Instance" }))
+    await screen.findByRole("region", { name: "Second Instance" })
+  }
+
+  it("opens an open work alone, then beside its instance again", async () => {
+    const store = createStore()
+    await showTwoSideBySide(store)
+
+    // The first work's tab, labeled with its template's label
+    openTab("BF Work")
+
+    expect(screen.queryAllByRole("region", { name: /Instance/ })).toHaveLength(
+      0,
+    )
+    const toggle = screen.getByRole("group", { name: "Work view" })
+    expect(
+      within(toggle).getByRole("button", { name: "Work" }),
+    ).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(
+      within(toggle).getByRole("button", { name: "Work and Instance" }),
+    )
+    await screen.findByRole("region", { name: "Primary Instance" })
+  }, 15000)
+
+  it("opens an instance alone, then beside its work again", async () => {
+    const store = createStore()
+    await showTwoSideBySide(store)
+
+    openTab("Primary Instance")
+
+    await screen.findByText("Primary Instance", {
+      selector: resourceHeaderSelector,
+    })
+    expect(
+      screen.queryByRole("region", { name: "BF Work" }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Instance view" })).getByRole(
+        "button",
+        { name: "Work and Instance" },
+      ),
+    )
+    await screen.findByRole("region", { name: "BF Work" })
+    screen.getByRole("region", { name: "Primary Instance" })
+  }, 15000)
+
+  it("shows the current work alone from its history tab", async () => {
+    const store = createStore()
+    await showTwoSideBySide(store)
+
+    // The current work is listed by its history entry, with its title
+    openTab("Second Work")
+
+    expect(
+      screen.queryByRole("region", { name: "Second Instance" }),
+    ).not.toBeInTheDocument()
+    screen.getByRole("group", { name: "Work view" })
   }, 15000)
 })

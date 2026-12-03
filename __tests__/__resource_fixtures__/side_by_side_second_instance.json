@@ -1,0 +1,15 @@
+[
+  {
+    "@id": "http://localhost:3000/instances/0a1b2c3d-1111-4aaa-8bbb-000000000009",
+    "http://sinopia.io/vocabulary/hasResourceTemplate": [
+      { "@value": "resourceTemplate:bf2:Instance" }
+    ],
+    "@type": ["http://id.loc.gov/ontologies/bibframe/Instance"],
+    "http://www.w3.org/2000/01/rdf-schema#label": [
+      { "@value": "Second Instance", "@language": "en" }
+    ],
+    "http://id.loc.gov/ontologies/bibframe/instanceOf": [
+      { "@id": "http://localhost:3000/works/0a1b2c3d-1111-4aaa-8bbb-000000000008" }
+    ]
+  }
+]

@@ -36,6 +36,9 @@ const resourceFilenames = {
     "side_by_side_instance_of_untemplated_work.json",
   "0a1b2c3d-1111-4aaa-8bbb-000000000007":
     "side_by_side_untemplated_instance_work.json",
+  // A second work and instance, to open two side by side pairs
+  "0a1b2c3d-1111-4aaa-8bbb-000000000008": "side_by_side_second_work.json",
+  "0a1b2c3d-1111-4aaa-8bbb-000000000009": "side_by_side_second_instance.json",
 }
 
 const templateFilenames = {

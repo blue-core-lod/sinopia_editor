@@ -37,6 +37,9 @@ const useResource = (
   useEffect(() => {
     // Forces a wait until the root resource has been set in state
     if (navigateEditor && resourceKey && _.isEmpty(errors)) {
+      // Once only: the editor redirects to the resource's own path, which
+      // gives navigate a new identity and would run this again
+      setNavigateEditor(false)
       navigate("/editor")
     }
   }, [navigateEditor, resourceKey, navigate, errors])
