@@ -17,13 +17,15 @@ import { findRootResourceTemplateId } from "utilities/Utilities"
 import { chooseLang } from "utilities/Language"
 import Config from "Config"
 
-// Work-Instance relationship property URIs whose values are not carried over
-// when copying a resource: the copy is a new resource, not another link to the
-// original's Work or Instances. The properties themselves are kept, so
-// the copy's form still offers them.
+// Work-Instance-Item relationship property URIs whose values are not carried
+// over when copying a resource: the copy is a new resource, not another link to
+// the original's Work, Instances or Items. The properties themselves are kept,
+// so the copy's form still offers them.
 const relationshipPropertyUris = [
   "http://id.loc.gov/ontologies/bibframe/hasInstance",
   "http://id.loc.gov/ontologies/bibframe/instanceOf",
+  "http://id.loc.gov/ontologies/bibframe/hasItem",
+  "http://id.loc.gov/ontologies/bibframe/itemOf",
 ]
 
 const isRelationshipProperty = (property) =>
@@ -142,7 +144,7 @@ export const addResourceFromDataset =
       if (asNewResource) {
         newResource.group = null
         newResource.editGroups = []
-        // Empty the Work-Instance relationship properties, leaving them as a
+        // Empty the Work-Instance-Item relationship properties, leaving them as a
         // property with no data loads
         newResource.properties
           .filter((property) => isRelationshipProperty(property))
@@ -1019,7 +1021,7 @@ const newPropertyCopy = (propertyKey, subject) => (dispatch, getState) => {
   newProperty.key = nanoid()
   newProperty.subject = subject
 
-  // Copy a Work-Instance relationship property empty
+  // Copy a Work-Instance-Item relationship property empty
   if (isRelationshipProperty(property)) {
     newProperty.values = null
     newProperty.show = false
@@ -1058,8 +1060,8 @@ const newValueCopy = (valueKey, property) => (dispatch, getState) => {
   newValue.valueSubject = null
 
   // A nested resource value needs its own copy of the nested resource, or the
-  // copy has values pointing at no subject (#283). Work-Instance links, which
-  // must not be copied (#156), are emptied by newPropertyCopy before here.
+  // copy has values pointing at no subject (#283). Work-Instance-Item links,
+  // which must not be copied (#156), are emptied by newPropertyCopy before here.
   if (value.valueSubjectKey) {
     return dispatch(newSubjectCopy(value.valueSubjectKey, newValue)).then(
       () => newValue,

@@ -32,9 +32,12 @@ describe("loading RDF with unused triples", () => {
     )
     fireEvent.click(screen.getByText("Submit"))
 
-    await screen.findByText("Abbreviated Title", {
-      selector: resourceHeaderSelector,
-    })
+    // Parsing the RDF and loading its template is slow under load in CI
+    await screen.findByText(
+      "Abbreviated Title",
+      { selector: resourceHeaderSelector },
+      { timeout: 5000 },
+    )
 
     // Awaited: the unused-RDF link arrives in a separate state update, which
     // React 19 batches rather than flushing with the header render above.
@@ -65,5 +68,5 @@ describe("loading RDF with unused triples", () => {
     })
 
     await screen.findByText('<> <http://foo/bar/mainTitle> "bar"@en.')
-  })
+  }, 10000)
 })

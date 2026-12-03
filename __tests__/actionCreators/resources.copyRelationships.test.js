@@ -5,7 +5,7 @@ import {
 import mockConsole from "jest-mock-console"
 import Config from "Config"
 import { createStore } from "testUtils"
-import { datasetFromJsonld } from "utilities/Utilities"
+import { datasetFromJsonld, datasetFromN3 } from "utilities/Utilities"
 import { selectCurrentResourceKey } from "selectors/resources"
 import { nanoid } from "nanoid"
 import instanceWithRefs from "../__resource_fixtures__/instance_with_refs.json"
@@ -94,5 +94,37 @@ describe("copying an Instance linked to a Work", () => {
     expect(property.valueKeys).toBeNull()
     expect(property.show).toBe(false)
     expect(valueUrisFor(state, copyKey)).not.toContain(workUri)
+  })
+})
+
+// A copy does not keep the original's Instance-Item links either (#283 review).
+describe("copying a resource linked to Items", () => {
+  const itemUri = "http://localhost:3000/resource/item1"
+  const instanceUri = "http://localhost:3000/resource/instance1"
+  const n3 = `<${uri}> <http://sinopia.io/vocabulary/hasResourceTemplate> "resourceTemplate:testing:uber1" .
+<${uri}> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://id.loc.gov/ontologies/bibframe/Uber1> .
+<${uri}> <http://id.loc.gov/ontologies/bibframe/hasItem> <${itemUri}> .
+<${uri}> <http://id.loc.gov/ontologies/bibframe/itemOf> <${instanceUri}> .
+`
+
+  it("drops hasItem and itemOf values when copied in the editor", async () => {
+    const store = createStore()
+    const dataset = await datasetFromN3(n3)
+
+    await store.dispatch(
+      newResourceFromDataset(dataset, uri, null, "testerror"),
+    )
+    const originalKey = selectCurrentResourceKey(store.getState())
+    expect(valueUrisFor(store.getState(), originalKey)).toEqual(
+      expect.arrayContaining([itemUri, instanceUri]),
+    )
+
+    await store.dispatch(newResourceCopy(originalKey))
+
+    const copyKey = selectCurrentResourceKey(store.getState())
+    expect(copyKey).not.toEqual(originalKey)
+    const copyUris = valueUrisFor(store.getState(), copyKey)
+    expect(copyUris).not.toContain(itemUri)
+    expect(copyUris).not.toContain(instanceUri)
   })
 })
