@@ -892,6 +892,7 @@
   {
     "label": "LOC BF Hubs (QA) - direct",
     "uri": "urn:ld4p:qa:loc:hubs",
+    "type": "http://id.loc.gov/ontologies/bibframe/Hub",
     "authority": "loc",
     "subauthority": "hubs",
     "language": "en",
