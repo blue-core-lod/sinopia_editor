@@ -90,6 +90,20 @@ describe("showing a work and its instance side by side", () => {
     await screen.findByRole("region", { name: "Primary Instance" })
   }
 
+  it("scrolls back to the top from either pane", async () => {
+    await showSideBySide()
+    const scrollTo = jest.spyOn(window, "scrollTo").mockImplementation(() => {})
+
+    for (const label of ["BF Work", "Primary Instance"]) {
+      scrollTo.mockClear()
+      fireEvent.click(
+        within(pane(label)).getByRole("button", { name: "Go to top" }),
+      )
+      expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    }
+    scrollTo.mockRestore()
+  }, 15000)
+
   it("opens the instance alone from its side", async () => {
     await showSideBySide()
 

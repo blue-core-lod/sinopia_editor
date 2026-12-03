@@ -313,10 +313,13 @@
 }
 
 .resource-pane-actions {
+  @extend .sticky-top;
+  background-color: $body-bg;
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
   margin-bottom: 1rem;
+  padding: 0.5rem 0;
 }
 
 // Opens a pane's left navigation, in the colour of the resource's kind

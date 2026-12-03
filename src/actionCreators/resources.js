@@ -253,7 +253,8 @@ export const dispatchResourceForEditor =
  * its work, and a loaded work ({instanceKey}) becomes current with the
  * instance beside it. If the other one was closed while this one loaded (or
  * while its template was being chosen), this one opens alone.
- * @param {Object} options passed on to dispatchResourceForEditor
+ * @param {Object} options passed on to dispatchResourceForEditor; makeCurrent:
+ *   true makes a loaded instance current too (it was open on its own)
  */
 export const dispatchResourceSideBySide =
   (result, uri, { workKey, instanceKey }, keycloak, options = {}) =>
@@ -261,7 +262,10 @@ export const dispatchResourceSideBySide =
     const otherKey = workKey || instanceKey
     if (!selectResourceKeys(getState()).includes(otherKey))
       return dispatch(dispatchResourceForEditor(result, uri, options, keycloak))
-    const sideOptions = { ...options, makeCurrent: !workKey }
+    const sideOptions = {
+      ...options,
+      makeCurrent: !workKey || !!options.makeCurrent,
+    }
     if (
       !dispatch(dispatchResourceForEditor(result, uri, sideOptions, keycloak))
     )

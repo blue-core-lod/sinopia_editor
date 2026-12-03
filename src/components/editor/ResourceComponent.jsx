@@ -125,7 +125,9 @@ const ResourceComponent = ({
     return (
       <section className="resource-pane" aria-label={label}>
         <EditorPreviewModal resourceKey={resourceKey} />
+        {/* Sticky, so Top and Save stay in reach while the pane scrolls */}
         <div className="resource-pane-actions">
+          <TopButton />
           <MarcButton resourceKey={resourceKey} />
           <TransferButtons resourceKey={resourceKey} />
           <CloseButton

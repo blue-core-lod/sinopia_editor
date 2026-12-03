@@ -1,6 +1,10 @@
 import { newResourceFromDataset, loadResource } from "actionCreators/resources"
 import { republishWithLatestTemplate } from "actionCreators/templateVersion"
-import { setTemplateVersionCheck } from "actions/resources"
+import {
+  setCurrentResource,
+  setTemplateVersionCheck,
+  showSideBySide,
+} from "actions/resources"
 import * as sinopiaApi from "sinopiaApi"
 import mockConsole from "jest-mock-console"
 import Config from "Config"
@@ -161,6 +165,63 @@ describe("re-publishing a resource with the latest template version", () => {
     expect(newKey).not.toEqual(oldKey)
     expect(state.editor.resources).toEqual([newKey])
     expect(selectTemplateVersionCheck(state, newKey).republished).toBe(true)
+  })
+
+  describe("when the resource is paired with a work", () => {
+    const workUri = "http://localhost:3000/works/paired-work"
+
+    // Opens a work, then the v1 resource paired with it as its instance
+    const openPaired = async (store) => {
+      const workDataset = await datasetFromN3(n3.replaceAll(uri, workUri))
+      await store.dispatch(
+        newResourceFromDataset(workDataset, workUri, null, "testerror"),
+      )
+      const workKey = selectCurrentResourceKey(store.getState())
+      const instanceKey = await openPinnedToV1(store, v2Uri)
+      store.dispatch(showSideBySide(workKey, instanceKey))
+      return { workKey, instanceKey }
+    }
+
+    it("brings back an instance that was open on its own", async () => {
+      stubStoredResource()
+      stubApi()
+      const store = createStore()
+      const { workKey, instanceKey } = await openPaired(store)
+      expect(selectCurrentResourceKey(store.getState())).toEqual(instanceKey)
+
+      expect(
+        await store.dispatch(
+          republishWithLatestTemplate(instanceKey, "testerror", keycloak),
+        ),
+      ).toBe(true)
+
+      const state = store.getState()
+      const newKey = selectCurrentResourceKey(state)
+      expect(newKey).not.toEqual(instanceKey)
+      expect(newKey).not.toEqual(workKey)
+      expect(selectNormSubject(state, newKey).uri).toEqual(uri)
+      expect(state.editor.sideBySide).toEqual({ [workKey]: newKey })
+    })
+
+    it("keeps the work current when the instance is beside it", async () => {
+      stubStoredResource()
+      stubApi()
+      const store = createStore()
+      const { workKey, instanceKey } = await openPaired(store)
+      store.dispatch(setCurrentResource(workKey))
+
+      expect(
+        await store.dispatch(
+          republishWithLatestTemplate(instanceKey, "testerror", keycloak),
+        ),
+      ).toBe(true)
+
+      const state = store.getState()
+      expect(selectCurrentResourceKey(state)).toEqual(workKey)
+      const newKey = state.editor.sideBySide[workKey]
+      expect(newKey).not.toEqual(instanceKey)
+      expect(selectNormSubject(state, newKey).uri).toEqual(uri)
+    })
   })
 
   it("leaves the original open when the reload fails", async () => {
