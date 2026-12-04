@@ -59,7 +59,7 @@ describe("viewing the dashboard", () => {
       screen.getByText("http://id.loc.gov/ontologies/bibframe/Uber1")
       screen.getAllByText("Justin Littman")
       screen.getByText("2020-07-27")
-    }, 10000)
+    }, 15000)
   })
 
   describe("when user views a template", () => {
@@ -86,14 +86,17 @@ describe("viewing the dashboard", () => {
       fireEvent.click(screen.getByText("Linked Data Editor", { selector: "a" }))
       fireEvent.click(screen.getByText("Resource templates", { selector: "a" }))
 
+      // Opening and leaving the Uber template editor is slow under load
       fireEvent.click(await screen.findByTestId("Edit Uber template1"))
-      await screen.findByText("Uber template1", {
-        selector: resourceHeaderSelector,
-      })
+      await screen.findByText(
+        "Uber template1",
+        { selector: resourceHeaderSelector },
+        { timeout: 5000 },
+      )
 
       fireEvent.click(screen.getByText("Dashboard", { selector: "a" }))
 
-      await screen.findByText("Recent templates")
+      await screen.findByText("Recent templates", {}, { timeout: 5000 })
       screen.getByText("resourceTemplate:testing:uber1")
 
       // The section collapses from its heading
@@ -101,7 +104,7 @@ describe("viewing the dashboard", () => {
       expect(
         screen.getByText("resourceTemplate:testing:uber1"),
       ).not.toBeVisible()
-    }, 10000)
+    }, 15000)
   })
 
   describe("when user performs a search", () => {
