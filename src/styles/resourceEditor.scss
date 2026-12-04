@@ -354,3 +354,202 @@
     --kind-color: #{$rhubarb};
   }
 }
+
+// LCSH lookup modal: chips input, grouped results, details panel
+.lcsh-chips-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid $nobel;
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  background: white;
+
+  &:focus-within {
+    border-color: #004372;
+    outline: 2px solid #004372;
+    outline-offset: 1px;
+  }
+
+  .lcsh-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background-color: #e8f0f6;
+    border: 1px solid #004372;
+    border-radius: 999px;
+    padding: 0.1rem 0.25rem 0.1rem 0.65rem;
+    font-size: 0.875rem;
+  }
+
+  .lcsh-chip-remove {
+    background: none;
+    border: none;
+    line-height: 1;
+    padding: 0 0.3rem;
+    cursor: pointer;
+    color: #004372;
+  }
+
+  .lcsh-chips-text {
+    flex: 1;
+    min-width: 8rem;
+    border: none;
+    outline: none;
+  }
+}
+
+.lcsh-modal-body {
+  display: flex;
+  gap: 1rem;
+
+  .lcsh-results-list {
+    flex: 0 0 45%;
+  }
+
+  .lcsh-details-col {
+    flex: 1 1 55%;
+  }
+}
+
+.lcsh-results-list {
+  max-height: 24rem;
+  overflow-y: auto;
+  font-size: 0.875rem;
+
+  .lcsh-result-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .lcsh-result-group {
+    margin-bottom: 0.75rem;
+  }
+
+  .lcsh-result-group-heading {
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: #555;
+    margin: 0 0 0.2rem;
+  }
+
+  .lcsh-result-row {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    &--highlighted,
+    &:hover {
+      background-color: #e8f0f6;
+    }
+
+    .lcsh-result-item {
+      flex: 1;
+      padding: 0.2rem 0.25rem;
+    }
+  }
+
+  .lcsh-result-tag {
+    color: #555;
+  }
+
+  .lcsh-result-selected {
+    color: #004372;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lcsh-result-message {
+    color: #555;
+    font-style: italic;
+    margin: 0.2rem 0.25rem;
+  }
+
+  .lcsh-name-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .lcsh-name-filter {
+    border: 1px solid #999;
+    border-radius: 999px;
+    background: white;
+    padding: 0 0.6rem;
+    font-size: 0.8rem;
+
+    &:hover {
+      background-color: #e8f0f6;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #004372;
+      outline-offset: 1px;
+    }
+
+    &[aria-pressed="true"] {
+      background-color: #004372;
+      border-color: #004372;
+      color: white;
+    }
+  }
+}
+
+.lcsh-details {
+  .lcsh-details-label {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .lcsh-details-id {
+    color: #555;
+    font-size: 0.8rem;
+  }
+
+  .lcsh-details-type {
+    color: #555;
+    margin-bottom: 0.5rem;
+  }
+
+  .lcsh-detail-section strong {
+    display: block;
+  }
+
+  .lcsh-detail-list {
+    list-style: none;
+    padding-left: 0.5rem;
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+  }
+
+  .lcsh-extra-details summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+}
+
+.lcsh-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  [role="tablist"] {
+    display: flex;
+    gap: 0.25rem;
+  }
+}
+
+.lcsh-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}

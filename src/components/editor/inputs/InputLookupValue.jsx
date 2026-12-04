@@ -27,6 +27,7 @@ const InputLookupValue = ({
   propertyTemplate,
   displayValidations,
   shouldFocus,
+  onOpenLcsh,
 }) => {
   const dispatch = useDispatch()
   const inputRef = useRef(null)
@@ -132,8 +133,13 @@ const InputLookupValue = ({
   }
 
   const lookup = () => {
-    setShowLookup(true)
     closeDiacritics()
+    if (onOpenLcsh) {
+      setShowLookup(false)
+      onOpenLcsh(value.key, currentContent)
+      return
+    }
+    setShowLookup(true)
     setQuery(currentContent)
   }
 
@@ -274,6 +280,8 @@ InputLookupValue.propTypes = {
   propertyTemplate: PropTypes.object.isRequired,
   displayValidations: PropTypes.bool.isRequired,
   shouldFocus: PropTypes.bool.isRequired,
+  // When set, Enter and the search button open the LCSH modal instead
+  onOpenLcsh: PropTypes.func,
 }
 
 export default InputLookupValue

@@ -94,6 +94,7 @@ const templateFilenames = {
   "resourceTemplate:testing:multipleClassInputs":
     "testing_multiple_class_inputs.json",
   "resourceTemplate:testing:lookup": "testing_lookups.json",
+  "resourceTemplate:testing:lcshLookup": "testing_lcsh_lookup.json",
   "resourceTemplate:testing:mergeDefaultsHost":
     "testing_merge_defaults_host.json",
   "resourceTemplate:testing:mergeDefaultsMatch":
