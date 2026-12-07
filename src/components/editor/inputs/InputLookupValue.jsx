@@ -20,6 +20,7 @@ import RemoveButton from "./RemoveButton"
 import ValuePropertyURI from "../property/ValuePropertyURI"
 import { selectDefaultLang } from "selectors/languages"
 import { chooseLang } from "utilities/Language"
+import { authoritiesOutsideLcsh } from "utilities/lcshLookup"
 import _ from "lodash"
 
 const InputLookupValue = ({
@@ -27,6 +28,7 @@ const InputLookupValue = ({
   propertyTemplate,
   displayValidations,
   shouldFocus,
+  onOpenLcsh,
 }) => {
   const dispatch = useDispatch()
   const inputRef = useRef(null)
@@ -132,9 +134,26 @@ const InputLookupValue = ({
   }
 
   const lookup = () => {
-    setShowLookup(true)
     closeDiacritics()
+    if (onOpenLcsh) {
+      setShowLookup(false)
+      onOpenLcsh(value.key, currentContent)
+      return
+    }
+    setShowLookup(true)
     setQuery(currentContent)
+  }
+
+  // An LCSH field's other authorities are searched with the inline lookup
+  const otherAuthorities = onOpenLcsh
+    ? authoritiesOutsideLcsh(propertyTemplate.authorities)
+    : []
+
+  const handleOtherAuthoritiesClick = (event) => {
+    closeDiacritics()
+    setShowLookup(true)
+    setQuery(currentContent)
+    event.preventDefault()
   }
 
   // These are passed down to Lookup components.
@@ -157,9 +176,21 @@ const InputLookupValue = ({
     )
   }
 
-  const authorityLabels = propertyTemplate.authorities.map(
-    (authority) => authority.label,
-  )
+  const labelsOf = (authorities) =>
+    authorities.map((authority) => authority.label).join(", ")
+
+  // With a Search other authorities button, say which control searches what
+  const authorityHints =
+    otherAuthorities.length > 0
+      ? [
+          `Search or Enter: ${labelsOf(
+            propertyTemplate.authorities.filter(
+              (authority) => !otherAuthorities.includes(authority),
+            ),
+          )}`,
+          `Search other authorities: ${labelsOf(otherAuthorities)}`,
+        ]
+      : [`Lookup with: ${labelsOf(propertyTemplate.authorities)}`]
 
   const controlClasses = ["form-control"]
   if (displayValidations && !_.isEmpty(value.errors))
@@ -202,6 +233,15 @@ const InputLookupValue = ({
             >
               <FontAwesomeIcon icon={faSearch} />
             </button>
+            {otherAuthorities.length > 0 && (
+              <button
+                className="btn btn-outline-secondary"
+                type="button"
+                onClick={handleOtherAuthoritiesClick}
+              >
+                Search other authorities
+              </button>
+            )}
             <div className="invalid-feedback">{value.errors.join(", ")}</div>
           </div>
         </div>
@@ -224,7 +264,9 @@ const InputLookupValue = ({
       <div className="row">
         <div className="col">
           <div className="form-text mt-0 mb-2">
-            Lookup with: {authorityLabels.join(", ")}
+            {authorityHints.map((hint) => (
+              <div key={hint}>{hint}</div>
+            ))}
           </div>
         </div>
       </div>
@@ -257,7 +299,11 @@ const InputLookupValue = ({
       <div className="row">
         <Lookup
           property={value.property}
-          propertyTemplate={propertyTemplate}
+          propertyTemplate={
+            onOpenLcsh
+              ? { ...propertyTemplate, authorities: otherAuthorities }
+              : propertyTemplate
+          }
           show={showLookup}
           hideLookup={hideLookup}
           handleUpdateLiteral={handleUpdateLiteral}
@@ -274,6 +320,9 @@ InputLookupValue.propTypes = {
   propertyTemplate: PropTypes.object.isRequired,
   displayValidations: PropTypes.bool.isRequired,
   shouldFocus: PropTypes.bool.isRequired,
+  // When set, Enter and the search button open the LCSH modal instead, and
+  // any authorities the modal doesn't cover get their own search button
+  onOpenLcsh: PropTypes.func,
 }
 
 export default InputLookupValue

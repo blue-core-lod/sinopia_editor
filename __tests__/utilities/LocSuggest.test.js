@@ -25,6 +25,21 @@ describe("suggest()", () => {
     )
   })
 
+  it("uses a custom base URL", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(mockResponse),
+    })
+
+    await suggest("Paris", "Geographic", 0, undefined, "https://names.example/")
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^https:\/\/names\.example\/\?q=Paris&rdftype=Geographic/,
+      ),
+    )
+  })
+
   it("passes offset parameter", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,

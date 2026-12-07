@@ -56,6 +56,20 @@
   width: 75vw;
 }
 
+.lcsh-modal {
+  background: $modal-grey;
+
+  .card {
+    background: $modal-grey;
+  }
+
+  .lcsh-details-col {
+    background: $white;
+    border: 1px solid $black-100;
+    padding: 0.75rem 1rem;
+  }
+}
+
 .transfer-modal {
   .transfer-local-id-input {
     max-width: 10rem;
