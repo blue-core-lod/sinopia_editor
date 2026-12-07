@@ -158,6 +158,37 @@ describe("editing an LCSH lookup after saving a heading", () => {
   })
 })
 
+describe("searching an LCSH field's other authorities", () => {
+  const history = createHistory(["/editor/resourceTemplate:testing:lcshLookup"])
+
+  it("searches only the authorities the modal doesn't cover", async () => {
+    renderApp(null, history)
+
+    await screen.findByText("Testing LCSH lookup", {
+      selector: resourceHeaderSelector,
+    })
+
+    const input = screen.getByPlaceholderText(
+      "Enter lookup query for Subject-Authorized LCSH term",
+    )
+    fireEvent.change(input, { target: { value: "Los Angeles" } })
+    fireEvent.click(
+      screen.getByRole("button", { name: "Search other authorities" }),
+    )
+
+    await screen.findByTestId("Los Angeles lookup")
+    expect(
+      screen.queryByRole("dialog", { name: "Search LCSH" }),
+    ).not.toBeInTheDocument()
+    await waitFor(() => expect(lookup.getLookupResult).toHaveBeenCalledTimes(1))
+    expect(lookup.getLookupResult).toHaveBeenCalledWith(
+      "Los Angeles",
+      expect.objectContaining({ uri: "urn:ld4p:qa:geonames_direct" }),
+      0,
+    )
+  })
+})
+
 describe("editing a non-LCSH lookup", () => {
   const history = createHistory(["/editor/test:resource:DiscogsLookup"])
 
@@ -179,6 +210,9 @@ describe("editing a non-LCSH lookup", () => {
     fireEvent.keyDown(input, { key: "Enter", code: 13, charCode: 13 })
 
     screen.getByTestId("twain lookup")
+    expect(
+      screen.queryByRole("button", { name: "Search other authorities" }),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole("dialog", { name: "Search LCSH" }),
     ).not.toBeInTheDocument()

@@ -20,6 +20,7 @@ import RemoveButton from "./RemoveButton"
 import ValuePropertyURI from "../property/ValuePropertyURI"
 import { selectDefaultLang } from "selectors/languages"
 import { chooseLang } from "utilities/Language"
+import { authoritiesOutsideLcsh } from "utilities/lcshLookup"
 import _ from "lodash"
 
 const InputLookupValue = ({
@@ -143,6 +144,18 @@ const InputLookupValue = ({
     setQuery(currentContent)
   }
 
+  // An LCSH field's other authorities are searched with the inline lookup
+  const otherAuthorities = onOpenLcsh
+    ? authoritiesOutsideLcsh(propertyTemplate.authorities)
+    : []
+
+  const handleOtherAuthoritiesClick = (event) => {
+    closeDiacritics()
+    setShowLookup(true)
+    setQuery(currentContent)
+    event.preventDefault()
+  }
+
   // These are passed down to Lookup components.
   const handleUpdateURI = (uri, label, lang) => {
     hideLookup()
@@ -208,6 +221,15 @@ const InputLookupValue = ({
             >
               <FontAwesomeIcon icon={faSearch} />
             </button>
+            {otherAuthorities.length > 0 && (
+              <button
+                className="btn btn-outline-secondary"
+                type="button"
+                onClick={handleOtherAuthoritiesClick}
+              >
+                Search other authorities
+              </button>
+            )}
             <div className="invalid-feedback">{value.errors.join(", ")}</div>
           </div>
         </div>
@@ -263,7 +285,11 @@ const InputLookupValue = ({
       <div className="row">
         <Lookup
           property={value.property}
-          propertyTemplate={propertyTemplate}
+          propertyTemplate={
+            onOpenLcsh
+              ? { ...propertyTemplate, authorities: otherAuthorities }
+              : propertyTemplate
+          }
           show={showLookup}
           hideLookup={hideLookup}
           handleUpdateLiteral={handleUpdateLiteral}
@@ -280,7 +306,8 @@ InputLookupValue.propTypes = {
   propertyTemplate: PropTypes.object.isRequired,
   displayValidations: PropTypes.bool.isRequired,
   shouldFocus: PropTypes.bool.isRequired,
-  // When set, Enter and the search button open the LCSH modal instead
+  // When set, Enter and the search button open the LCSH modal instead, and
+  // any authorities the modal doesn't cover get their own search button
   onOpenLcsh: PropTypes.func,
 }
 

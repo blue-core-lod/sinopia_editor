@@ -14,3 +14,16 @@ export const isLcshAuthority = (uri) =>
  */
 export const isLcshLookup = (authorities) =>
   (authorities || []).some((authority) => isLcshAuthority(authority.uri))
+
+// The modal's LCSH/NAF tab already searches LOC names
+const NAMES_URI = "urn:ld4p:qa:loc:names"
+
+/**
+ * @param {Array<{uri: string}>} authorities - a lookup's authority configs
+ * @return {Array<{uri: string}>} the authorities the LCSH modal doesn't search
+ */
+export const authoritiesOutsideLcsh = (authorities) =>
+  (authorities || []).filter(
+    (authority) =>
+      !isLcshAuthority(authority.uri) && authority.uri !== NAMES_URI,
+  )
