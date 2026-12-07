@@ -355,6 +355,22 @@ describe("<LcshLookupModal />", () => {
     })
   })
 
+  it("explains why a lone subdivision can't be saved", async () => {
+    searchLcshNaf.mockResolvedValue({
+      simple: { hits: [hitFor("History"), hitFor("History", "subdiv")] },
+      lcnaf: { hits: [] },
+      complex: { hits: [] },
+    })
+    setup()
+    await type("--History")
+    choose("History (SubDiv)")
+    await advance()
+    screen.getByRole("button", { name: "Remove History" })
+    expect(saveButton()).toBeDisabled()
+    expect(saveAndCloseButton()).toBeDisabled()
+    screen.getByText(/A subdivision can't start a heading/)
+  })
+
   it("saves a chosen Hub from the Hubs tab", async () => {
     const { actionsOf } = setup()
     fireEvent.click(screen.getByRole("tab", { name: "Hubs" }))

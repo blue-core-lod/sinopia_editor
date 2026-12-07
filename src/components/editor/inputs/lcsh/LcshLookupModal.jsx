@@ -11,7 +11,11 @@ import LcshResults, {
 } from "components/editor/inputs/lcsh/LcshResults"
 import LcshDetailsPanel from "components/editor/inputs/lcsh/LcshDetailsPanel"
 import useLcshTypeahead from "hooks/useLcshTypeahead"
-import { headingText, selectionFor } from "utilities/lcshSelection"
+import {
+  headingText,
+  selectionFor,
+  startsWithSubdivision,
+} from "utilities/lcshSelection"
 import { newBlankLookupValue } from "utilities/valueFactory"
 import { addValue, updateLiteralValue, updateURIValue } from "actions/resources"
 import { hideModal } from "actions/modals"
@@ -252,6 +256,12 @@ const LcshLookupModalContent = ({
         >
           Save and close window
         </button>
+        {startsWithSubdivision(chips) && (
+          <span className="form-text mt-0">
+            A subdivision can&apos;t start a heading. Add a main heading first,
+            or remove it.
+          </span>
+        )}
       </div>
       <div className="lcsh-modal-body">
         <LcshResults

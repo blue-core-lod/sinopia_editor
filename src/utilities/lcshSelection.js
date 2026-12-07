@@ -15,6 +15,14 @@ export const headingText = (chips, typed) =>
 
 export const sameHeading = (a, b) => normalize(a) === normalize(b)
 
+/**
+ * @param {Array<{kind?: string}>} chips
+ * @return {boolean} true if the first chip is a subdivision, which can't
+ *   start a heading
+ */
+export const startsWithSubdivision = (chips) =>
+  ["subdiv", "geo"].includes(chips?.[0]?.kind)
+
 const headingSelection = (hit) => ({
   kind: "heading",
   uri: hit.uri,
@@ -34,6 +42,7 @@ export const selectionFor = ({ chips, typed, hits, chosen }) => {
   if (chosen?.kind === "literal")
     return { kind: "literal", text: headingText(labels, typed) }
   if (chosen) return headingSelection(chosen)
+  if (startsWithSubdivision(chips)) return null
 
   const text = headingText(labels, typed)
   if (!text) return null
