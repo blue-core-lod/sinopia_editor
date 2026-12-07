@@ -309,6 +309,37 @@ describe("<LcshLookupModal />", () => {
       })
     })
 
+    it("adds a Geo subdivision to the chosen heading", async () => {
+      const { actionsOf } = setup()
+      await type("Lit")
+      choose("Literature (Auth Hd)")
+      await advance()
+
+      // The Geo tab starts a new search instead of searching "Lit" again
+      fireEvent.click(screen.getByRole("tab", { name: "Geo Subdiv." }))
+      await advance()
+      expect(input()).toHaveValue("")
+      expect(searchGeoSubdivisions).not.toHaveBeenCalled()
+
+      searchGeoSubdivisions.mockResolvedValue({
+        hits: [hitFor("France", "geo")],
+      })
+      await type("Fra")
+      expect(searchGeoSubdivisions).toHaveBeenCalledWith("Fra")
+      choose("France")
+      await advance()
+      screen.getByRole("button", { name: "Remove Literature" })
+      screen.getByRole("button", { name: "Remove France" })
+
+      fireEvent.click(screen.getByRole("tab", { name: "LCSH / NAF" }))
+      await advance()
+      choose("[Literal]")
+      fireEvent.click(saveButton())
+      expect(actionsOf("UPDATE_VALUE")[0].payload.literal).toEqual(
+        "Literature--France",
+      )
+    })
+
     it("puts the search text back when the chosen heading is removed", async () => {
       setup()
       await type("Lit")

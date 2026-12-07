@@ -47,7 +47,7 @@ const LcshLookupModalContent = ({
   const [highlightedKey, setHighlightedKey] = useState(undefined)
   // The chips and text that produced the results, kept while a picked row is
   // reviewed, so clicking another row replaces the pick instead of searching
-  // again. Cleared once the user types or removes a chip.
+  // again. Cleared once the user types, removes a chip or switches tabs.
   const [searchFrom, setSearchFrom] = useState(null)
 
   const searchChips = searchFrom ? searchFrom.chips : chips
@@ -105,6 +105,8 @@ const LcshLookupModalContent = ({
     setTab(key)
     setChosen(null)
     setHighlightedKey(undefined)
+    // A new tab adds to the picked heading instead of replacing it
+    setSearchFrom(null)
     focusInput()
   }
 
