@@ -171,6 +171,11 @@ describe("searching an LCSH field's other authorities", () => {
     const input = screen.getByPlaceholderText(
       "Enter lookup query for Subject-Authorized LCSH term",
     )
+    // The hint says which control searches which authorities
+    screen.getByText("Search or Enter: LOC Authorized Subjects (QA) - direct")
+    screen.getByText("Search other authorities: Geonames - direct")
+    expect(screen.queryByText(/Lookup with:/)).not.toBeInTheDocument()
+
     fireEvent.change(input, { target: { value: "Los Angeles" } })
     fireEvent.click(
       screen.getByRole("button", { name: "Search other authorities" }),
@@ -213,6 +218,7 @@ describe("editing a non-LCSH lookup", () => {
     expect(
       screen.queryByRole("button", { name: "Search other authorities" }),
     ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Search or Enter:/)).not.toBeInTheDocument()
     expect(
       screen.queryByRole("dialog", { name: "Search LCSH" }),
     ).not.toBeInTheDocument()
