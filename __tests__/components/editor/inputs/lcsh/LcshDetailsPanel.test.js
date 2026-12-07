@@ -133,18 +133,16 @@ describe("<LcshDetailsPanel />", () => {
     ).toHaveAttribute("href", hit.uri)
   })
 
-  it("shows context for hubs without fetching", () => {
+  it("shows the label for hubs without fetching", () => {
     const hub = {
       uri: "http://id.loc.gov/resources/hubs/1",
       label: "A hub",
       suggestLabel: "A hub",
       kind: "hub",
-      context: ["Creator: Someone"],
     }
     render(<LcshDetailsPanel hit={hub} />)
     expect(fetchLocDetails).not.toHaveBeenCalled()
     expect(screen.getByText("A hub")).toBeInTheDocument()
-    expect(screen.getByText("Creator: Someone")).toBeInTheDocument()
   })
 
   it("ignores a response for a hit that is no longer current", async () => {

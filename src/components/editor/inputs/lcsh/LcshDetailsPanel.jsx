@@ -66,19 +66,12 @@ const LcshDetailsPanel = ({ hit }) => {
     </div>
   )
 
-  if (hit.kind === "hub") {
-    const context = [].concat(hit.context || [])
+  if (hit.kind === "hub")
     return (
       <div className="lcsh-details">
         <div className="lcsh-details-label">{hit.label}</div>
-        {context.map((line) => (
-          <div className="lcsh-detail-section" key={line}>
-            {line}
-          </div>
-        ))}
       </div>
     )
-  }
 
   if (state.uri !== hit.uri)
     return <div className="lcsh-details lcsh-details-loading">Loading...</div>
@@ -120,10 +113,6 @@ LcshDetailsPanel.propTypes = {
     uri: PropTypes.string,
     label: PropTypes.string,
     kind: PropTypes.string,
-    context: PropTypes.oneOfType([
-      PropTypes.string,
-      PropTypes.arrayOf(PropTypes.string),
-    ]),
   }),
 }
 

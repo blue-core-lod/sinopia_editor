@@ -5,6 +5,8 @@ import { findAuthorityConfig } from "utilities/authorityConfig"
 import { headingText } from "utilities/lcshSelection"
 
 const GEO_URI = "urn:ld4p:locsuggest:subjects:geographicsubdivisions"
+// Temporary: Hubs will be managed in Blue Core, so this QA lookup will be
+// replaced by a lookup against the Blue Core database
 const HUBS_URI = "urn:ld4p:qa:loc:hubs"
 
 const nameTypes = {
@@ -111,6 +113,5 @@ export const searchHubs = (typed) =>
         label: r.label,
         suggestLabel: r.label,
         kind: "hub",
-        context: r.context,
       })),
   )

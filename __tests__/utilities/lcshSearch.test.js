@@ -156,7 +156,7 @@ describe("searchGeoSubdivisions()", () => {
 })
 
 describe("searchHubs()", () => {
-  it("maps QA results to hub hits with context", async () => {
+  it("maps QA results to hub hits", async () => {
     getLookupResult.mockResolvedValue({
       results: [{ uri: "http://h/1", label: "Hub", context: [{ a: 1 }] }],
     })
@@ -172,7 +172,6 @@ describe("searchHubs()", () => {
         label: "Hub",
         suggestLabel: "Hub",
         kind: "hub",
-        context: [{ a: 1 }],
       },
     ])
   })
