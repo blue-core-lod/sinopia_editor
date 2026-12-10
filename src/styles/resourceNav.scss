@@ -28,11 +28,11 @@ $left-nav-toggle-width: 1.25rem;
       padding-left: $left-nav-toggle-width;
     }
 
-    // Templates have a different color than
-    .template {
-      .btn-primary {
-        background-color: $reno-sand;
-        border-color: $reno-sand;
+    // Template rows shade like their sections when current or hovered
+    li.template > .property-nav {
+      &.current,
+      &:hover {
+        background-color: $template-shade;
       }
     }
 

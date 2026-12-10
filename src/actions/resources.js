@@ -153,6 +153,15 @@ export const setValueOrder = (valueKey, index) => ({
   },
 })
 
+// Moves a property to a 1-based index among its subject's properties
+export const setPropertyOrder = (propertyKey, index) => ({
+  type: "SET_PROPERTY_ORDER",
+  payload: {
+    propertyKey,
+    index,
+  },
+})
+
 export const setVersions = (resourceKey, versions) => ({
   type: "SET_VERSIONS",
   payload: {

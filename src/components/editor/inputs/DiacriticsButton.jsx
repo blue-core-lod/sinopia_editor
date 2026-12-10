@@ -2,6 +2,8 @@ import React, { useState } from "react"
 import PropTypes from "prop-types"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faBolt } from "@fortawesome/free-solid-svg-icons"
+import { CaretDownFill } from "react-bootstrap-icons"
+import { useIsTemplate } from "../TemplateContext"
 
 const DiacriticsButton = ({
   id,
@@ -11,6 +13,7 @@ const DiacriticsButton = ({
   onScriptShifter,
 }) => {
   const [isOpen, setIsOpen] = useState(false)
+  const isTemplate = useIsTemplate()
 
   const menuItems = [
     {
@@ -45,7 +48,11 @@ const DiacriticsButton = ({
   return (
     <div className={`dropdown${isOpen ? " show" : ""}`}>
       <button
-        className="btn btn-outline-secondary fs-4 py-0"
+        className={
+          isTemplate
+            ? "btn btn-diacritics"
+            : "btn btn-outline-secondary fs-4 py-0"
+        }
         id={id}
         aria-label={`Select diacritics for ${content}`}
         data-testid={`Select diacritics for ${content}`}
@@ -55,6 +62,10 @@ const DiacriticsButton = ({
         onBlur={handleBlur}
       >
         <FontAwesomeIcon icon={faBolt} />
+        {/* Templates show that the bolt opens a menu */}
+        {isTemplate && (
+          <CaretDownFill className="diacritics-caret" aria-hidden="true" />
+        )}
       </button>
       {isOpen && (
         <ul className="dropdown-menu show" aria-labelledby={id}>

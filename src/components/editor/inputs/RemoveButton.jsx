@@ -1,7 +1,6 @@
 import React from "react"
 import PropTypes from "prop-types"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faTrashAlt } from "@fortawesome/free-solid-svg-icons"
+import TrashIcon from "../TrashIcon"
 
 const RemoveButton = ({ content, handleClick }) => (
   <button
@@ -11,7 +10,7 @@ const RemoveButton = ({ content, handleClick }) => (
     data-testid={`Remove ${content}`}
     onClick={handleClick}
   >
-    <FontAwesomeIcon className="trash-icon" icon={faTrashAlt} />
+    <TrashIcon />
   </button>
 )
 

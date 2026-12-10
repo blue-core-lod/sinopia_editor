@@ -24,12 +24,13 @@ All tokens are SCSS variables in `src/styles/colors.scss` and
 | `$black-70`         | `#6D6C69` | Primary/Black 70                | Placeholder, secondary or muted text                        |
 | `$black-40`         | `#ABABA9` | Primary/Black 40                | Table rules, input borders, card borders (`$border-color`)  |
 | `$mist`             | `#F0F4F7` | n/a (band fill)                 | Sub-nav band, footer, panel fills, `.table-light`           |
+| `$template-shade`   | `#F0F4F7` | n/a (alias of `$mist`)          | Resource template section headings and nav rows             |
 | `$white`            | `#FFFFFF` | Primary/White                   | Page background (`$body-bg`), header, modals                |
 
-Legacy colors still in use and **not** part of the design: `$reno-sand`
-(template-editing accent), `$bright-red` (`$danger`), `$pampas`, `$white-linen`,
-`$swirl` and `$nobel` (editor lookup and nested-resource panels). Leave them in
-place until those sections get their own designs. Don't add new uses.
+Legacy colors still in use and **not** part of the design: `$bright-red`
+(`$danger`), `$pampas`, `$white-linen`, `$swirl` and `$nobel` (editor lookup
+and nested-resource panels). Leave them in place until those sections get their
+own designs. Don't add new uses.
 
 **Rule of thumb:** if a user can click it, make it Core Blue. Everything else
 is Black 100 on white, with Black 40 rules and Mist bands.
@@ -195,13 +196,27 @@ One row of controls: select (`BIBFRAME - All`) | text input | **Search** button.
 - 1px Black 40 border, 2px radius. Items in Core Blue.
 - `.dropdown-header`: Mist fill, Black 100 bold.
 
+### Resource template editor
+
+Figma: *BLUE-CORE*, node `488:5328`. Styles live under `.card.template` in
+`main.scss`, so the work and instance editor is unaffected.
+
+- Section headings: `$template-shade` fill, 3px Core Blue left rule, a Black 100
+  caret that collapses the section, and trash, ↑ and ↓ on the right.
+- "+ Add another …": small outlined Core Blue buttons, 2px radius.
+- Trash: the outline `Trash3` icon in Core Blue (`TrashIcon`).
+- Lightning (language and script menu): outlined Core Blue button with a caret.
+- Components inside a template section can check `useIsTemplate()` when they
+  need template-only markup.
+
 ## 4. Not covered by the design
 
 These areas have no Blue Core design yet. They've moved to the new neutrals
 where the swap was safe, but their structure is unchanged:
 
 - Resource editor: property panels, nested resources (`$white-linen`), lookup
-  pills (`$swirl`), template-mode accent (`$reno-sand`).
+  pills (`$swirl`). The resource template editor has its own design; see
+  "Resource template editor" in section 3.
 - Left resource nav and resource tabs. Tabs now use Black 40 borders and an
   active state in Core Blue.
 - Offcanvas help menu (`rgb(55, 66, 79)`).

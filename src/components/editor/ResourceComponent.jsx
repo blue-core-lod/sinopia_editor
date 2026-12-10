@@ -49,13 +49,14 @@ const ResourceComponent = ({
   const [isHeaderInViewport, setHeaderInViewport] = useState(true)
   const [isUnusedRDFOpen, setUnusedRDFOpen] = useState(false)
   // Side by side, the left navigation is collapsed until opened
-  const [isNavOpen, setNavOpen] = useState(false)
+  const [isNavOpen, setNavOpen] = useState(!isSideBySide)
 
-  // Each resource opens with its unused triples and navigation collapsed
+  // Each resource opens with its unused triples collapsed, and its navigation
+  // as above
   useEffect(() => {
     setUnusedRDFOpen(false)
-    setNavOpen(false)
-  }, [resourceKey])
+    setNavOpen(!isSideBySide)
+  }, [resourceKey, isSideBySide])
 
   useEffect(() => {
     // Side by side, neither resource has the sticky header
@@ -80,11 +81,13 @@ const ResourceComponent = ({
   const stickyClasses = ["sticky-resource-header"]
   if (isHeaderInViewport) stickyClasses.push("d-none")
   const label = resource.label || kindLabels[kind] || "Untitled"
+  // Templates and side-by-side resources can hide the left navigation
+  const hasNavToggle = isSideBySide || kind === "template"
 
   const header = (
     <section className="resource-header">
       <div className="resource-heading-row">
-        {isSideBySide && (
+        {hasNavToggle && (
           <button
             type="button"
             className={`btn resource-nav-toggle resource-nav-toggle-${kind}`}
@@ -172,7 +175,7 @@ const ResourceComponent = ({
         </div>
       </section>
       <UnusedRDFDisplay resourceKey={resourceKey} isOpen={isUnusedRDFOpen} />
-      <PanelResource resource={resource} />
+      <PanelResource resource={resource} showNav={isNavOpen} />
     </div>
   )
 }

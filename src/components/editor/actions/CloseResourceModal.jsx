@@ -3,13 +3,18 @@
 import React from "react"
 import PropTypes from "prop-types"
 import { hideModal } from "actions/modals"
-import { useDispatch } from "react-redux"
+import { useDispatch, useSelector } from "react-redux"
 import ModalWrapper from "../../ModalWrapper"
 import useEditor from "hooks/useEditor"
+import { selectSubjectTemplateForSubject } from "selectors/templates"
+import { kindForSubjectTemplate } from "utilities/resourceKind"
 
 const CloseResourceModal = ({ resourceKey }) => {
   const dispatch = useDispatch()
   const { handleCloseResource } = useEditor(resourceKey)
+  const kind = useSelector((state) =>
+    kindForSubjectTemplate(selectSubjectTemplateForSubject(state, resourceKey)),
+  )
 
   const handleClose = (event) => {
     dispatch(hideModal())
@@ -23,7 +28,9 @@ const CloseResourceModal = ({ resourceKey }) => {
 
   const header = (
     <h4 className="modal-title">
-      Resource has unsaved changes. Are you sure you want to close?
+      {kind === "template"
+        ? "Are you sure? Unsaved changes will be lost."
+        : "Resource has unsaved changes. Are you sure you want to close?"}
     </h4>
   )
 
