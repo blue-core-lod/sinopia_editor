@@ -195,7 +195,10 @@
       margin: 0;
     }
 
-    .btn-toggle {
+    // Disabled until the section is added, without Bootstrap's disabled border
+    .btn-toggle,
+    .btn-toggle:disabled {
+      border-color: transparent;
       color: $black-100;
     }
   }
