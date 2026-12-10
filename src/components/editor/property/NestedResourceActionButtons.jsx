@@ -5,7 +5,6 @@ import { useSelector, useDispatch, shallowEqual } from "react-redux"
 import PropTypes from "prop-types"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
-  faTrashAlt,
   faArrowUp,
   faArrowDown,
   faEraser,
@@ -24,6 +23,7 @@ import {
   setValueOrder,
 } from "actions/resources"
 import useAlerts from "hooks/useAlerts"
+import TrashIcon from "../TrashIcon"
 import _ from "lodash"
 
 const NestedResourceActionButtons = ({ value }) => {
@@ -107,7 +107,7 @@ const NestedResourceActionButtons = ({ value }) => {
           data-testid={`Remove ${subjectTemplate.label}`}
           onClick={removeValue}
         >
-          <FontAwesomeIcon icon={faTrashAlt} />
+          <TrashIcon />
         </button>
       )}
       {showMoveUpButton && (

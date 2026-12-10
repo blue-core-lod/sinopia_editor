@@ -21,6 +21,7 @@ import {
   loadResourceFinished,
   setResourceGroup,
   setValueOrder,
+  setPropertyOrder,
   clearResourceFromEditor,
   saveResourceFinishedEditor,
   updateValue,
@@ -59,6 +60,7 @@ const reducers = {
   SET_RESOURCE_GROUP: setResourceGroup,
   SET_RESOURCE_CHANGED: setResourceChanged,
   SET_VALUE_ORDER: setValueOrder,
+  SET_PROPERTY_ORDER: setPropertyOrder,
   SET_VALUE_PROPERTY_URI: setValuePropertyURI,
   SET_VERSIONS: setVersions,
   SHOW_NAV_PROPERTY: showNavProperty,
@@ -1510,6 +1512,47 @@ describe("setValueOrder()", () => {
       "VDOeQCnFA9",
       "VDOeQCnFA8",
     ])
+  })
+})
+
+describe("setPropertyOrder()", () => {
+  const oldState = {
+    subjects: {
+      s1: {
+        key: "s1",
+        rootSubjectKey: "s1",
+        propertyKeys: ["p1", "p2", "p3"],
+        changed: false,
+      },
+    },
+    properties: {
+      p1: { key: "p1", subjectKey: "s1" },
+      p2: { key: "p2", subjectKey: "s1" },
+      p3: { key: "p3", subjectKey: "s1" },
+    },
+  }
+
+  it("moves a property up", () => {
+    const action = {
+      type: "SET_PROPERTY_ORDER",
+      payload: { propertyKey: "p3", index: 2 },
+    }
+
+    const newState = reducer(oldState, action)
+
+    expect(newState.subjects.s1.propertyKeys).toEqual(["p1", "p3", "p2"])
+  })
+
+  it("moves a property down without marking the resource changed", () => {
+    const action = {
+      type: "SET_PROPERTY_ORDER",
+      payload: { propertyKey: "p1", index: 2 },
+    }
+
+    const newState = reducer(oldState, action)
+
+    expect(newState.subjects.s1.propertyKeys).toEqual(["p2", "p1", "p3"])
+    expect(newState.subjects.s1.changed).toBe(false)
   })
 })
 

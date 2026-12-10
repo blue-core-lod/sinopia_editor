@@ -3,8 +3,6 @@
 import React from "react"
 import { connect } from "react-redux"
 import PropTypes from "prop-types"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faTrashAlt } from "@fortawesome/free-solid-svg-icons"
 import PropertyLabel from "./PropertyLabel"
 import PropertyLabelInfo from "./PropertyLabelInfo"
 import { displayResourceValidations } from "selectors/errors"
@@ -12,6 +10,7 @@ import { showProperty, hideProperty } from "actions/resources"
 import { expandProperty, contractProperty } from "actionCreators/resources"
 import { bindActionCreators } from "redux"
 import ToggleButton from "../ToggleButton"
+import TrashIcon from "../TrashIcon"
 import useAlerts from "hooks/useAlerts"
 import PropertyPropertyURI from "./PropertyPropertyURI"
 
@@ -21,7 +20,6 @@ const NestedPropertyHeader = (props) => {
     props.property.show === true
       ? `Hide ${props.propertyTemplate.label}`
       : `Show ${props.propertyTemplate.label}`
-  const trashIcon = faTrashAlt
 
   const isAdd = !props.readOnly && !props.property.valueKeys
 
@@ -94,7 +92,7 @@ const NestedPropertyHeader = (props) => {
             data-testid={`Remove ${props.propertyTemplate.label}`}
             data-id={props.property.key}
           >
-            <FontAwesomeIcon className="trash-icon" icon={trashIcon} />
+            <TrashIcon />
           </button>
         </div>
       )}

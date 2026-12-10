@@ -1,14 +1,17 @@
 // Copyright 2019 Stanford University see LICENSE for license
 
-import React from "react"
+import React, { useState } from "react"
 import { useSelector, useDispatch } from "react-redux"
 import PropTypes from "prop-types"
+import { ArrowDown, ArrowUp } from "react-bootstrap-icons"
 import PropertyLabel from "./PropertyLabel"
 import PropertyLabelInfo from "./PropertyLabelInfo"
 import PropertyComponent from "./PropertyComponent"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faTrashAlt } from "@fortawesome/free-solid-svg-icons"
+import ToggleButton from "../ToggleButton"
+import TrashIcon from "../TrashIcon"
+import { TemplateContext } from "../TemplateContext"
 import { expandProperty, contractProperty } from "actionCreators/resources"
+import { setPropertyOrder } from "actions/resources"
 import { selectNormProperty } from "selectors/resources"
 import { selectPropertyTemplate } from "selectors/templates"
 import useNavTarget from "hooks/useNavTarget"
@@ -16,8 +19,18 @@ import useAlerts from "hooks/useAlerts"
 import _ from "lodash"
 import PropertyPropertyURI from "./PropertyPropertyURI"
 
-const PanelProperty = ({ propertyKey, readOnly, id, isTemplate }) => {
+// position (1-based) and propertyCount place a template's sections for the
+// move up and down buttons
+const PanelProperty = ({
+  propertyKey,
+  readOnly,
+  id,
+  isTemplate = false,
+  position,
+  propertyCount,
+}) => {
   const dispatch = useDispatch()
+  const [isExpanded, setExpanded] = useState(true)
   const errorKey = useAlerts()
   const property = useSelector((state) =>
     selectNormProperty(state, propertyKey),
@@ -29,10 +42,15 @@ const PanelProperty = ({ propertyKey, readOnly, id, isTemplate }) => {
   // Null values indicates that can be added.
   const isAdd = !property.valueKeys
   const isRequired = propertyTemplate.required
-  const trashIcon = faTrashAlt
+  const isEditableTemplate = isTemplate && !readOnly
+  const showBody = !isAdd && (isExpanded || !isEditableTemplate)
   const { handleNavTargetClick, navTargetId } = useNavTarget(property)
+  const bodyId = `${navTargetId}-body`
 
   const cardClassName = ["card", "container", "px-0"]
+  const controlsClassName = isEditableTemplate
+    ? "col prop-heading-actions"
+    : "col"
 
   if (isTemplate) {
     cardClassName.push("template")
@@ -45,70 +63,118 @@ const PanelProperty = ({ propertyKey, readOnly, id, isTemplate }) => {
   /* eslint-disable jsx-a11y/click-events-have-key-events */
   /* eslint-disable jsx-a11y/no-static-element-interactions */
   return (
-    <div onClick={handleNavTargetClick} id={navTargetId}>
-      <div
-        className={cardClassName.join(" ")}
-        data-testid={`${propertyTemplate.label} panelProperty`}
-        data-label={propertyTemplate.label}
-        style={{ marginBottom: "1em" }}
-      >
-        <div className="prop-heading row mx-0">
-          <div className="col px-0">
-            <h5>
-              <PropertyLabel
-                required={propertyTemplate.required}
-                label={propertyTemplate.label}
-              />
-              <PropertyLabelInfo propertyTemplate={propertyTemplate} />
-            </h5>
+    <TemplateContext.Provider value={isTemplate}>
+      <div onClick={handleNavTargetClick} id={navTargetId}>
+        <div
+          className={cardClassName.join(" ")}
+          data-testid={`${propertyTemplate.label} panelProperty`}
+          data-label={propertyTemplate.label}
+          style={{ marginBottom: "1em" }}
+        >
+          <div className="prop-heading row mx-0">
+            <div className="col px-0">
+              <h5>
+                {isEditableTemplate && (
+                  // Nothing to show until the section is added
+                  <ToggleButton
+                    handleClick={(event) => {
+                      setExpanded(!isExpanded)
+                      event.preventDefault()
+                    }}
+                    isExpanded={showBody}
+                    isDisabled={isAdd}
+                    label={`${showBody ? "Hide" : "Show"} ${propertyTemplate.label}`}
+                    variant="caret"
+                    controls={bodyId}
+                  />
+                )}
+                <PropertyLabel
+                  required={propertyTemplate.required}
+                  label={propertyTemplate.label}
+                />
+                <PropertyLabelInfo propertyTemplate={propertyTemplate} />
+              </h5>
+            </div>
+            <div className={controlsClassName}>
+              {isAdd && !readOnly && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-add btn-link pull-right"
+                  onClick={() => {
+                    // A section removed while collapsed comes back open
+                    setExpanded(true)
+                    dispatch(expandProperty(property.key, errorKey))
+                  }}
+                  aria-label={`Add ${propertyTemplate.label}`}
+                  data-testid={`Add ${propertyTemplate.label}`}
+                  data-id={property.key}
+                >
+                  + Add
+                </button>
+              )}
+              {!isAdd && !isRequired && !readOnly && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-remove pull-right"
+                  aria-label={`Remove ${propertyTemplate.label}`}
+                  data-testid={`Remove ${propertyTemplate.label}`}
+                  onClick={() => dispatch(contractProperty(property.key))}
+                  data-id={id}
+                >
+                  <TrashIcon />
+                </button>
+              )}
+              {isEditableTemplate && position > 1 && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-move pull-right"
+                  aria-label={`Move up ${propertyTemplate.label}`}
+                  data-testid={`Move up ${propertyTemplate.label}`}
+                  onClick={() =>
+                    dispatch(setPropertyOrder(property.key, position - 1))
+                  }
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+              )}
+              {isEditableTemplate && position < propertyCount && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-move pull-right"
+                  aria-label={`Move down ${propertyTemplate.label}`}
+                  data-testid={`Move down ${propertyTemplate.label}`}
+                  onClick={() =>
+                    dispatch(setPropertyOrder(property.key, position + 1))
+                  }
+                >
+                  <ArrowDown aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
-          <div className="col">
-            {isAdd && !readOnly && (
-              <button
-                type="button"
-                className="btn btn-sm btn-add btn-link pull-right"
-                onClick={() => dispatch(expandProperty(property.key, errorKey))}
-                aria-label={`Add ${propertyTemplate.label}`}
-                data-testid={`Add ${propertyTemplate.label}`}
-                data-id={property.key}
-              >
-                + Add
-              </button>
-            )}
-            {!isAdd && !isRequired && !readOnly && (
-              <button
-                type="button"
-                className="btn btn-sm btn-remove pull-right"
-                aria-label={`Remove ${propertyTemplate.label}`}
-                data-testid={`Remove ${propertyTemplate.label}`}
-                onClick={() => dispatch(contractProperty(property.key))}
-                data-id={id}
-              >
-                <FontAwesomeIcon className="trash-icon" icon={trashIcon} />
-              </button>
+          <div id={bodyId}>
+            {showBody && (
+              <React.Fragment>
+                <div className="prop-heading py-2">
+                  <PropertyPropertyURI
+                    propertyTemplate={propertyTemplate}
+                    property={property}
+                    readOnly={readOnly}
+                  />
+                </div>
+                <div className="panel-property">
+                  <PropertyComponent
+                    property={property}
+                    propertyTemplate={propertyTemplate}
+                    readOnly={readOnly}
+                  />
+                </div>
+              </React.Fragment>
             )}
           </div>
         </div>
-        {!isAdd && (
-          <React.Fragment>
-            <div className="prop-heading py-2">
-              <PropertyPropertyURI
-                propertyTemplate={propertyTemplate}
-                property={property}
-                readOnly={readOnly}
-              />
-            </div>
-            <div className="panel-property">
-              <PropertyComponent
-                property={property}
-                propertyTemplate={propertyTemplate}
-                readOnly={readOnly}
-              />
-            </div>
-          </React.Fragment>
-        )}
       </div>
-    </div>
+    </TemplateContext.Provider>
   )
 }
 
@@ -117,6 +183,8 @@ PanelProperty.propTypes = {
   propertyKey: PropTypes.string.isRequired,
   isTemplate: PropTypes.bool,
   readOnly: PropTypes.bool.isRequired,
+  position: PropTypes.number,
+  propertyCount: PropTypes.number,
 }
 
 export default PanelProperty

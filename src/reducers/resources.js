@@ -562,6 +562,30 @@ export const setValueOrder = (state, action) => {
   return replacePropertyInNewState(state, newProperty)
 }
 
+// Only the editor shows property order: properties are saved as unordered
+// triples, so moving one doesn't change the resource.
+export const setPropertyOrder = (state, action) => {
+  const { propertyKey, index } = action.payload
+  const subjectKey = state.properties[propertyKey].subjectKey
+  const otherPropertyKeys = state.subjects[subjectKey].propertyKeys.filter(
+    (key) => key !== propertyKey,
+  )
+  const propertyKeys = [
+    ...otherPropertyKeys.slice(0, index - 1),
+    propertyKey,
+    ...otherPropertyKeys.slice(index - 1),
+  ]
+
+  // Bypass mergeSubjectPropsToNewState, which would mark the subject changed.
+  return {
+    ...state,
+    subjects: {
+      ...state.subjects,
+      [subjectKey]: { ...state.subjects[subjectKey], propertyKeys },
+    },
+  }
+}
+
 const addFirstValue = (state, propertyKey) => {
   const property = state.properties[propertyKey]
   // If no values, add a value.

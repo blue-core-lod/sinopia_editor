@@ -12,6 +12,7 @@ const ToggleButton = ({
   label,
   isDisabled = false,
   variant = "angle",
+  controls,
 }) => (
   <button
     type="button"
@@ -20,6 +21,7 @@ const ToggleButton = ({
     aria-label={label}
     data-testid={label}
     aria-expanded={isExpanded ? "true" : "false"}
+    aria-controls={controls}
     onClick={handleClick}
   >
     {/* The left navigation uses filled carets; the editor body, angles */}
@@ -44,6 +46,7 @@ ToggleButton.propTypes = {
   label: PropTypes.string.isRequired,
   isDisabled: PropTypes.bool,
   variant: PropTypes.oneOf(["angle", "caret"]),
+  controls: PropTypes.string,
 }
 
 export default ToggleButton

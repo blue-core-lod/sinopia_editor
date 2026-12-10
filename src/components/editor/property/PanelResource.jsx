@@ -29,6 +29,8 @@ const PanelResource = ({ resource, readOnly = false, showNav = true }) => {
               isTemplate={isTemplate}
               key={propertyKey}
               float={index}
+              position={index + 1}
+              propertyCount={resource.propertyKeys.length}
               id={propertyKey}
               readOnly={readOnly}
             />

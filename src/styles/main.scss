@@ -181,9 +181,71 @@
   margin-right: -12.5%;
 }
 
-.template {
-  .prop-heading {
-    background-color: $reno-sand !important;
+// Resource template sections (Figma: BLUE-CORE, resource template editor)
+.card.template {
+  border: 0;
+
+  > .prop-heading.row {
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-left: 3px solid $core-blue;
+    background-color: $template-shade !important;
+
+    h5 {
+      margin: 0;
+    }
+
+    // Disabled until the section is added, without Bootstrap's disabled border
+    .btn-toggle,
+    .btn-toggle:disabled {
+      border-color: transparent;
+      color: $black-100;
+    }
+  }
+
+  .prop-heading-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .btn-remove {
+    border: 0;
+  }
+
+  .btn-move {
+    padding: 0 0.125rem;
+    color: $black-100;
+  }
+
+  .trash-icon {
+    color: $core-blue;
+  }
+
+  // "+ Add another …": small outlined buttons
+  .btn-outline-primary,
+  .btn-add-property {
+    @include button-outline-variant($core-blue);
+    padding: 0.125rem 0.5rem;
+    border-radius: 2px;
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  // Lightning bolt that opens the language and script menu
+  .btn-diacritics {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.125rem 0.25rem;
+    border: 1px solid $core-blue;
+    border-radius: 2px;
+    color: $core-blue;
+
+    .diacritics-caret {
+      font-size: 0.625rem;
+    }
   }
 }
 
