@@ -110,8 +110,9 @@
   align-items: center;
   row-gap: 1.5rem;
   min-height: 155px;
-  margin: 3rem (-$page-gutter) 0;
-  padding: 1.5rem calc(#{$page-gutter} + 5%);
+  // Bleed past the body margin and .container-fluid's padding to the window edges
+  margin: 3rem calc(-1 * (#{$page-gutter} + #{$grid-gutter-width * 0.5})) 0;
+  padding: 1.5rem calc(#{$page-gutter} + #{$grid-gutter-width * 0.5} + 5%);
   background-color: $mist;
   border-bottom: 10px solid $core-blue;
 
