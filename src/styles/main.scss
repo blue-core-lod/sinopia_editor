@@ -83,10 +83,28 @@
   margin-bottom: 2%;
 }
 
+// Full-height column so the footer sits at the bottom of the window even when
+// the page is short (like bluecore-airflow-common's bluecore.css).
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1 0 auto;
+}
+
 // Footer band (Figma "Footer"): Mist background with a 10px Core Blue rule
 // along the bottom; Blue Core logo and Contact us pill on the left, then a
-// dotted rule and the list of applications.
+// dotted rule and the list of applications. Like the shared <bluecore-footer>
+// (bluecore-stack's bluecore-header-footer.css) it sticks to the bottom of the
+// window, except on small screens.
 #footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 999;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -154,6 +172,10 @@
       text-decoration: underline dotted;
       text-underline-offset: 3px;
     }
+  }
+
+  @media (max-height: 700px), (max-width: 980px) {
+    position: static;
   }
 }
 

@@ -231,7 +231,9 @@ const App = (props) => {
            */}
           <title>{`Sinopia${Config.sinopiaEnv}`}</title>
         </Helmet>
-        {hasUser ? routesWithCurrentUser : routesWithOutCurrentUser}
+        <main className="app-main">
+          {hasUser ? routesWithCurrentUser : routesWithOutCurrentUser}
+        </main>
         <Footer />
       </div>
     </HelmetProvider>
