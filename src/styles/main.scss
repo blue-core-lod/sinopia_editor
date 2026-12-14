@@ -97,13 +97,10 @@
 
 // Footer band (Figma "Footer"): Mist background with a 10px Core Blue rule
 // along the bottom; Blue Core logo and Contact us pill on the left, then a
-// dotted rule and the list of applications. Like the shared <bluecore-footer>
-// (bluecore-stack's bluecore-header-footer.css) it sticks to the bottom of the
-// window, except on small screens.
+// dotted rule and the list of applications. Unlike the shared <bluecore-footer>
+// it doesn't stick to the window: #app's min-height keeps it at the bottom of
+// short pages, and on long pages it follows the content.
 #footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 999;
   flex: none;
   display: flex;
   flex-wrap: wrap;
@@ -173,10 +170,6 @@
       text-decoration: underline dotted;
       text-underline-offset: 3px;
     }
-  }
-
-  @media (max-height: 700px), (max-width: 980px) {
-    position: static;
   }
 }
 
